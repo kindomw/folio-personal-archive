@@ -1,6 +1,6 @@
 [package]
 name = "folio-personal-archive"
-version = "0.1.0"
+version = "0.1.1"
 description = "个人归档室 · Folio — 面向创意从业者的极简任务看板与版本快照资料板"
 authors = ["Folio Studio"]
 edition = "2021"
