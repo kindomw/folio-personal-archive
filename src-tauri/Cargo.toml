@@ -1,0 +1,18 @@
+[package]
+name = "folio-personal-archive"
+version = "0.1.0"
+description = "个人归档室 · Folio — 面向创意从业者的极简任务看板与版本快照资料板"
+authors = ["Folio Studio"]
+edition = "2021"
+
+[lib]
+name = "folio_personal_archive_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

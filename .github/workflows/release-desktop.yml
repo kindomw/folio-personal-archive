@@ -1,0 +1,76 @@
+name: 打包桌面安装包（Windows & macOS）
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '发布版本号标签（例如 v0.1.0）'
+        required: true
+        default: 'v0.1.0'
+
+permissions:
+  contents: write
+
+jobs:
+  publish-tauri:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: 'windows-latest'
+            args: ''
+          - platform: 'macos-latest'
+            args: '--target aarch64-apple-darwin'
+          - platform: 'macos-latest'
+            args: '--target x86_64-apple-darwin'
+
+    runs-on: ${{ matrix.platform }}
+
+    steps:
+      - name: 检出仓库代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: 安装 Rust 编译环境
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - name: 缓存 Rust 依赖加速构建
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: 安装前端依赖
+        run: npm install
+
+      - name: 自动生成全平台高清图标（ico / icns / png）
+        run: npx --yes @tauri-apps/cli@^2 icon src-tauri/app-icon.png
+
+      - name: 编译并发布 Tauri 桌面安装包
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.event.inputs.tag || github.ref_name }}
+          releaseName: '个人归档室 · Folio ${{ github.event.inputs.tag || github.ref_name }}'
+          releaseBody: |
+            ## 个人归档室 · Folio 桌面版安装包
+
+            请按你的电脑系统下载对应安装包（约 8–12 MB，本地数据完全存在自己电脑中）：
+
+            - **Windows 用户**：下载 `*-setup.exe` 双击安装（首次运行如遇 Windows 安全提示，点「更多信息 → 仍要运行」即可）
+            - **macOS（M1 / M2 / M3 / M4 芯片）**：下载 `*aarch64.dmg`
+            - **macOS（Intel 芯片）**：下载 `*x64.dmg`
+
+            > 提示：应用内置「数据备份」功能，随时可导出 JSON 文件保存。
+          releaseDraft: false
+          prerelease: false
+          args: ${{ matrix.args }}
