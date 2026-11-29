@@ -22,6 +22,7 @@ import {
   SPRING_TRANSITION,
   resolveStatusMeta,
 } from '../types';
+import { BorderGlow } from './BorderGlow';
 import { ProjectIconBadge, ProjectIconGlyph } from './ProjectIcon';
 import {
   getAvailableLunarCycles,
@@ -743,7 +744,18 @@ export function AnnualSummaryView({
 
             {/* 三项核心指标卡片 */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-10">
-              <div className="rounded-xl bg-white p-5 hairline-border">
+              <BorderGlow
+                borderRadius={12}
+                backgroundColor="#FFFFFF"
+                edgeSensitivity={18}
+                glowColor="38 55 60"
+                glowRadius={20}
+                glowIntensity={0.42}
+                coneSpread={26}
+                fillOpacity={0.14}
+                colors={['#D4B483', '#86B8F2', '#C7C7CC']}
+                innerClassName="p-5"
+              >
                 <div className="text-[12px] font-medium text-[#86868B]">
                   本年度完结项目数
                 </div>
@@ -753,9 +765,20 @@ export function AnnualSummaryView({
                   </span>
                   <span className="text-[13px] text-[#86868B]">个项目</span>
                 </div>
-              </div>
+              </BorderGlow>
 
-              <div className="rounded-xl bg-white p-5 hairline-border">
+              <BorderGlow
+                borderRadius={12}
+                backgroundColor="#FFFFFF"
+                edgeSensitivity={18}
+                glowColor="212 80 56"
+                glowRadius={20}
+                glowIntensity={0.42}
+                coneSpread={26}
+                fillOpacity={0.14}
+                colors={['#0071E3', '#86B8F2', '#C7C7CC']}
+                innerClassName="p-5"
+              >
                 <div className="text-[12px] font-medium text-[#86868B]">
                   累计迭代版本数
                 </div>
@@ -765,9 +788,20 @@ export function AnnualSummaryView({
                   </span>
                   <span className="text-[13px] text-[#86868B]">次打磨</span>
                 </div>
-              </div>
+              </BorderGlow>
 
-              <div className="rounded-xl bg-white p-5 hairline-border">
+              <BorderGlow
+                borderRadius={12}
+                backgroundColor="#FFFFFF"
+                edgeSensitivity={18}
+                glowColor="38 55 60"
+                glowRadius={20}
+                glowIntensity={0.42}
+                coneSpread={26}
+                fillOpacity={0.14}
+                colors={['#C88A4B', '#D4B483', '#C7C7CC']}
+                innerClassName="p-5"
+              >
                 <div className="text-[12px] font-medium text-[#86868B]">
                   已归档成片数
                 </div>
@@ -777,7 +811,7 @@ export function AnnualSummaryView({
                   </span>
                   <span className="text-[13px] text-[#86868B]">张黑胶</span>
                 </div>
-              </div>
+              </BorderGlow>
             </div>
 
             {/* 中部：纯白画廊 3D 横向黑胶扇形阵列（复刻 iPad 横屏版谜底黑胶） */}

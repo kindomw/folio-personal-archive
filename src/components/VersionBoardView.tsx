@@ -30,6 +30,7 @@ import {
   VersionStatus,
   resolveStatusMeta,
 } from '../types';
+import { BorderGlow } from './BorderGlow';
 import { ColorPickerAnchor } from './ColorPickerPopover';
 import { ProjectIconBadge } from './ProjectIcon';
 import { InlineAddChip } from './InlineAddChip';
@@ -766,6 +767,18 @@ export function VersionBoardView({
                 transition={{ duration: 0.16 }}
                 className="space-y-6"
               >
+                <BorderGlow
+                  borderRadius={16}
+                  backgroundColor="#FFFFFF"
+                  edgeSensitivity={16}
+                  glowColor="38 58 60"
+                  glowRadius={26}
+                  glowIntensity={0.48}
+                  coneSpread={28}
+                  fillOpacity={0.16}
+                  animated
+                  colors={[project.dotColor, '#D4B483', '#86B8F2']}
+                >
                 <div
                   onDragOver={(e) => {
                     e.preventDefault();
@@ -777,10 +790,10 @@ export function VersionBoardView({
                     setIsFinalDragging(false);
                     void handleFinalFileUpload(e.dataTransfer.files);
                   }}
-                  className={`rounded-2xl overflow-hidden transition-colors ${
+                  className={`rounded-[15px] overflow-hidden transition-colors ${
                     isFinalDragging
                       ? 'bg-[#EBF4FF]/50 border border-dashed border-[#0071E3]'
-                      : 'bg-[#F5F5F7]/60 hairline-border'
+                      : 'bg-[#F5F5F7]/60'
                   }`}
                 >
                   {deliverable?.mediaUrl ? (
@@ -887,6 +900,7 @@ export function VersionBoardView({
                     className="hidden"
                   />
                 </div>
+                </BorderGlow>
 
                 {finalUploadError && (
                   <div className="rounded-xl bg-[#FFF4E5] text-[#B25E09] px-4 py-3 text-[13px] font-medium">

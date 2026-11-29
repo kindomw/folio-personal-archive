@@ -18,6 +18,7 @@ import {
   WorkbenchTab,
   resolveStatusMeta,
 } from '../types';
+import { BorderGlow } from './BorderGlow';
 import { NavGlassIcon } from './NavGlassIcon';
 import { ProjectIconGlyph } from './ProjectIcon';
 import {
@@ -362,8 +363,20 @@ export function WorkbenchView({
                         layout
                         whileHover={{ y: -1 }}
                         transition={SPRING_TRANSITION}
-                        className="group rounded-xl bg-white px-5 py-4 hairline-border card-hover-shadow flex items-start justify-between gap-4"
                       >
+                        <BorderGlow
+                          borderRadius={12}
+                          backgroundColor="#FFFFFF"
+                          edgeSensitivity={18}
+                          glowColor="212 80 56"
+                          glowRadius={20}
+                          glowIntensity={0.4}
+                          coneSpread={26}
+                          fillOpacity={0.14}
+                          colors={[item.project.dotColor, '#86B8F2', '#C7C7CC']}
+                          className="group"
+                          innerClassName="px-5 py-4 !flex-row items-start justify-between gap-4"
+                        >
                         <div className="flex items-start gap-4 min-w-0 flex-1">
                           <motion.button
                             type="button"
@@ -453,6 +466,7 @@ export function WorkbenchView({
                             }
                           />
                         </div>
+                        </BorderGlow>
                       </motion.div>
                     );
                   })}
@@ -486,8 +500,24 @@ export function WorkbenchView({
                         layout
                         whileHover={{ y: -1 }}
                         transition={SPRING_TRANSITION}
-                        className="group rounded-xl bg-white px-5 py-4 hairline-border card-hover-shadow flex items-start justify-between gap-4"
                       >
+                        <BorderGlow
+                          borderRadius={12}
+                          backgroundColor="#FFFFFF"
+                          edgeSensitivity={18}
+                          glowColor="212 80 56"
+                          glowRadius={20}
+                          glowIntensity={0.38}
+                          coneSpread={26}
+                          fillOpacity={0.12}
+                          colors={[
+                            project?.dotColor ?? '#0071E3',
+                            '#86B8F2',
+                            '#C7C7CC',
+                          ]}
+                          className="group"
+                          innerClassName="px-5 py-4 !flex-row items-start justify-between gap-4"
+                        >
                         <div className="flex items-start gap-4 min-w-0 flex-1">
                           <motion.button
                             type="button"
@@ -608,6 +638,7 @@ export function WorkbenchView({
                             <Trash2 size={13} strokeWidth={1.75} />
                           </button>
                         </div>
+                        </BorderGlow>
                       </motion.div>
                     );
                   })}
