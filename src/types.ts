@@ -182,6 +182,7 @@ export interface VersionSnapshot {
   date: string;
   status: VersionStatus;
   customStatusLabel?: string;
+  deferred?: boolean; // 在推进看板中被手动移入待办池暂缓跟进时为 true
   summary: string;
   images: ReferenceImage[];
   attachments?: FileAttachment[];

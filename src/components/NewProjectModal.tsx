@@ -144,7 +144,7 @@ export function NewProjectModal({
                   size="sm"
                 />
                 <span className="text-[14px] font-semibold text-[#1D1D1F]">
-                  新建项目归档
+                  新建项目
                 </span>
               </div>
               <button

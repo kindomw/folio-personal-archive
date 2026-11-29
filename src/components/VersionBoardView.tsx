@@ -293,7 +293,7 @@ export function VersionBoardView({
               <PanelLeftOpen size={17} strokeWidth={1.75} />
             </button>
           )}
-          <span className="text-[#86868B]">项目归档</span>
+          <span className="text-[#86868B]">当前项目</span>
           <span className="text-[#AEAEB2]">/</span>
           <span className="inline-flex items-center gap-2 text-[#1D1D1F] font-medium">
             <ProjectIconBadge

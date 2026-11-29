@@ -3,6 +3,7 @@ import {
   lazy,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -49,6 +50,10 @@ import {
   getNowDateTime,
   getTodayISO,
 } from './utils/dateUtils';
+import {
+  deriveProjectFollowUps,
+  getNextQuickStatus,
+} from './utils/projectFollowUps';
 import {
   PersistedWorkspace,
   clearAllPersistedData,
@@ -331,6 +336,150 @@ export default function App() {
   const handleOpenProject = useCallback((projectId: string) => {
     setActiveRoute({ type: 'project', projectId });
   }, []);
+
+  const handleOpenProjectModule = useCallback(
+    (projectId: string, moduleName: string) => {
+      setActiveModuleByProject((prev) => ({
+        ...prev,
+        [projectId]: moduleName,
+      }));
+      setActiveRoute({ type: 'project', projectId });
+    },
+    []
+  );
+
+  // 工作台直接将某条项目实时跟进项标为「最终定稿」（支持撤销）
+  const handleCompleteProjectFollowUp = useCallback(
+    (projectId: string, versionId: string) => {
+      const targetProj = projects.find((p) => p.id === projectId);
+      const targetVer = targetProj?.versions.find((v) => v.id === versionId);
+      if (!targetProj || !targetVer) return;
+
+      const prevStatus = targetVer.status;
+      const prevDeferred = targetVer.deferred;
+
+      setProjects((prev) =>
+        prev.map((proj) =>
+          proj.id === projectId
+            ? {
+                ...proj,
+                updatedAt: getTodayISO(),
+                versions: proj.versions.map((v) =>
+                  v.id === versionId
+                    ? { ...v, status: 'approved', deferred: false }
+                    : v
+                ),
+              }
+            : proj
+        )
+      );
+
+      showToast(
+        `已将「${targetProj.name} · ${targetVer.module}」标为最终定稿`,
+        {
+          undoLabel: '撤销',
+          onUndo: () => {
+            setProjects((prev) =>
+              prev.map((proj) =>
+                proj.id === projectId
+                  ? {
+                      ...proj,
+                      versions: proj.versions.map((v) =>
+                        v.id === versionId
+                          ? { ...v, status: prevStatus, deferred: prevDeferred }
+                          : v
+                      ),
+                    }
+                  : proj
+              )
+            );
+            setToast(null);
+          },
+        }
+      );
+    },
+    [projects, showToast]
+  );
+
+  // 工作台点击状态胶囊快速流转项目版本状态
+  const handleCycleProjectFollowUpStatus = useCallback(
+    (projectId: string, versionId: string) => {
+      const targetProj = projects.find((p) => p.id === projectId);
+      const targetVer = targetProj?.versions.find((v) => v.id === versionId);
+      if (!targetProj || !targetVer) return;
+
+      const nextStatus = getNextQuickStatus(targetVer.status);
+      const today = getTodayISO();
+
+      setProjects((prev) =>
+        prev.map((proj) =>
+          proj.id === projectId
+            ? {
+                ...proj,
+                updatedAt: today,
+                versions: proj.versions.map((v) =>
+                  v.id === versionId
+                    ? {
+                        ...v,
+                        status: nextStatus,
+                        date: nextStatus === 'client_reviewing' ? today : v.date,
+                        deferred: false,
+                      }
+                    : v
+                ),
+              }
+            : proj
+        )
+      );
+
+      showToast(
+        nextStatus === 'client_reviewing'
+          ? `「${targetVer.module}」已同步至看板「等反馈」`
+          : `「${targetVer.module}」已切换为修改中`
+      );
+    },
+    [projects, showToast]
+  );
+
+  // 推进看板三栏拖拽项目同步卡片：实时回写对应项目版本状态
+  const handleMoveProjectFollowUpColumn = useCallback(
+    (projectId: string, versionId: string, targetColumn: TaskColumn) => {
+      const today = getTodayISO();
+      setProjects((prev) =>
+        prev.map((proj) => {
+          if (proj.id !== projectId) return proj;
+          return {
+            ...proj,
+            updatedAt: today,
+            versions: proj.versions.map((v) => {
+              if (v.id !== versionId) return v;
+              if (targetColumn === 'waiting') {
+                return {
+                  ...v,
+                  status: 'client_reviewing',
+                  date: v.status === 'client_reviewing' ? v.date : today,
+                  deferred: false,
+                };
+              }
+              if (targetColumn === 'backlog') {
+                return {
+                  ...v,
+                  deferred: true,
+                };
+              }
+              return {
+                ...v,
+                status:
+                  v.status === 'client_reviewing' ? 'in_progress' : v.status,
+                deferred: false,
+              };
+            }),
+          };
+        })
+      );
+    },
+    []
+  );
 
   const handleOpenProjectFinalCut = useCallback((projectId: string) => {
     setActiveModuleByProject((prev) => ({
@@ -679,10 +828,21 @@ export default function App() {
     [showToast]
   );
 
-  const todayCount = tasks
-    .filter((t) => t.column === 'today')
-    .slice(0, 3).length;
-  const waitingCount = tasks.filter((t) => t.workStatus === 'waiting').length;
+  // 实时从当前未完结项目各分项最新版本派生待跟进事项（无数量上限）
+  const projectFollowUps = useMemo(
+    () => deriveProjectFollowUps(projects),
+    [projects]
+  );
+
+  const todayCount =
+    projectFollowUps.filter((f) => f.column === 'today').length +
+    tasks.filter((t) => t.column === 'today' && !t.completed).length;
+  const waitingCount =
+    projectFollowUps.filter((f) => f.column === 'waiting').length +
+    tasks.filter(
+      (t) =>
+        !t.completed && (t.column === 'waiting' || t.workStatus === 'waiting')
+    ).length;
 
   const currentProject =
     activeRoute.type === 'project'
@@ -825,6 +985,7 @@ export default function App() {
                 activeTab={workbenchTab}
                 onChangeTab={setWorkbenchTab}
                 tasks={tasks}
+                projectFollowUps={projectFollowUps}
                 projects={projects}
                 sidebarCollapsed={sidebarCollapsed}
                 onToggleSidebar={() => setSidebarCollapsed((v) => !v)}
@@ -835,6 +996,10 @@ export default function App() {
                 onAddTaskInColumn={handleAddTaskInColumn}
                 onDeleteTask={handleDeleteTask}
                 onOpenProject={handleOpenProject}
+                onOpenProjectModule={handleOpenProjectModule}
+                onCompleteProjectFollowUp={handleCompleteProjectFollowUp}
+                onCycleProjectFollowUpStatus={handleCycleProjectFollowUpStatus}
+                onMoveProjectFollowUpColumn={handleMoveProjectFollowUpColumn}
               />
             </motion.div>
           )}

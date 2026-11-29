@@ -1,13 +1,11 @@
 import {
   Award,
   Check,
-  Columns3,
   HardDriveDownload,
   PanelLeftClose,
   Plus,
   Search,
   Sparkles,
-  Target,
   Trash2,
 } from 'lucide-react';
 import {
@@ -16,6 +14,7 @@ import {
   WorkbenchTab,
 } from '../types';
 import { ColorPickerAnchor } from './ColorPickerPopover';
+import { NavGlassIcon } from './NavGlassIcon';
 import { ProjectIconBadge } from './ProjectIcon';
 import { getLunarCycleById, getLunarYearId } from '../utils/dateUtils';
 
@@ -184,12 +183,8 @@ export function Sidebar({
                   : 'text-[#1D1D1F]/80 hover:bg-black/[0.04]'
               }`}
             >
-              <span className="flex items-center gap-2.5 min-w-0">
-                <Target
-                  size={16}
-                  strokeWidth={1.75}
-                  className={isFocusActive ? 'text-[#0071E3]' : 'text-[#86868B]'}
-                />
+              <span className="flex items-center gap-2 min-w-0">
+                <NavGlassIcon variant="focus" size="sm" active={isFocusActive} />
                 <span className="truncate">今日聚焦</span>
               </span>
               <span className="px-2 py-0.5 rounded-full bg-black/[0.05] text-[11px] font-medium text-[#86868B] tabular-nums leading-none">
@@ -206,12 +201,8 @@ export function Sidebar({
                   : 'text-[#1D1D1F]/80 hover:bg-black/[0.04]'
               }`}
             >
-              <span className="flex items-center gap-2.5 min-w-0">
-                <Columns3
-                  size={16}
-                  strokeWidth={1.75}
-                  className={isBoardActive ? 'text-[#0071E3]' : 'text-[#86868B]'}
-                />
+              <span className="flex items-center gap-2 min-w-0">
+                <NavGlassIcon variant="board" size="sm" active={isBoardActive} />
                 <span className="truncate">推进看板</span>
               </span>
               {waitingCount > 0 ? (
@@ -232,11 +223,11 @@ export function Sidebar({
           style={{ borderTop: '1px solid rgba(0, 0, 0, 0.06)' }}
         />
 
-        {/* 分区二：项目归档 */}
-        <section aria-label="项目归档">
+        {/* 分区二：当前项目 */}
+        <section aria-label="当前项目">
           <div className="px-2.5 mb-1.5 flex items-center justify-between">
             <span className="text-[11.5px] font-medium text-[#86868B]">
-              项目归档
+              当前项目
             </span>
             <button
               type="button"
@@ -347,7 +338,7 @@ export function Sidebar({
                 onClick={onOpenNewProject}
                 className="w-full px-2.5 py-3 rounded-lg text-left text-[12.5px] text-[#AEAEB2] hover:text-[#1D1D1F] hover:bg-black/[0.03] transition-colors cursor-pointer"
               >
-                + 新建你的第一个项目归档
+                + 新建你的第一个项目
               </button>
             )}
           </div>

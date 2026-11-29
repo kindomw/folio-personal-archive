@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  ArrowUpRight,
   Check,
   GripVertical,
   PanelLeftOpen,
@@ -15,17 +16,21 @@ import {
   TaskColumn,
   TaskItem,
   WorkbenchTab,
+  resolveStatusMeta,
 } from '../types';
+import { NavGlassIcon } from './NavGlassIcon';
 import { ProjectIconGlyph } from './ProjectIcon';
 import {
   computeWaitingDays,
   getTodayChineseHeader,
 } from '../utils/dateUtils';
+import { ProjectFollowUpItem } from '../utils/projectFollowUps';
 
 interface WorkbenchViewProps {
   activeTab: WorkbenchTab;
   onChangeTab: (tab: WorkbenchTab) => void;
   tasks: TaskItem[];
+  projectFollowUps: ProjectFollowUpItem[];
   projects: CreativeProject[];
   sidebarCollapsed: boolean;
   onToggleSidebar: () => void;
@@ -36,6 +41,14 @@ interface WorkbenchViewProps {
   onAddTaskInColumn: (column: TaskColumn, title: string, projectId: string) => void;
   onDeleteTask: (taskId: string) => void;
   onOpenProject: (projectId: string) => void;
+  onOpenProjectModule: (projectId: string, moduleName: string) => void;
+  onCompleteProjectFollowUp: (projectId: string, versionId: string) => void;
+  onCycleProjectFollowUpStatus: (projectId: string, versionId: string) => void;
+  onMoveProjectFollowUpColumn: (
+    projectId: string,
+    versionId: string,
+    targetColumn: TaskColumn
+  ) => void;
 }
 
 const SEGMENTS: { id: WorkbenchTab; label: string }[] = [
@@ -110,10 +123,52 @@ function TaskStatusPill({
   );
 }
 
+function FollowUpStatusPill({
+  item,
+  onCycle,
+}: {
+  item: ProjectFollowUpItem;
+  onCycle: () => void;
+}) {
+  const isReviewing = item.version.status === 'client_reviewing';
+  const meta = resolveStatusMeta(
+    item.version.status,
+    item.version.customStatusLabel
+  );
+  const isOverdue = isReviewing && item.waitingDays >= 3;
+
+  return (
+    <motion.button
+      type="button"
+      layout
+      whileTap={{ scale: 0.94 }}
+      transition={SPRING_TRANSITION}
+      onClick={(e) => {
+        e.stopPropagation();
+        onCycle();
+      }}
+      title="点击快速流转项目版本状态"
+      className="shrink-0 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-medium tabular-nums cursor-pointer select-none transition-colors"
+      style={{
+        backgroundColor: meta.bg,
+        color: meta.text,
+        border: isOverdue
+          ? '1px solid rgba(217, 119, 6, 0.48)'
+          : '1px solid transparent',
+      }}
+    >
+      <span>
+        {isReviewing ? `等反馈 · ${item.waitingDays}天` : meta.label}
+      </span>
+    </motion.button>
+  );
+}
+
 export function WorkbenchView({
   activeTab,
   onChangeTab,
   tasks,
+  projectFollowUps,
   projects,
   sidebarCollapsed,
   onToggleSidebar,
@@ -124,21 +179,37 @@ export function WorkbenchView({
   onAddTaskInColumn,
   onDeleteTask,
   onOpenProject,
+  onOpenProjectModule,
+  onCompleteProjectFollowUp,
+  onCycleProjectFollowUpStatus,
+  onMoveProjectFollowUpColumn,
 }: WorkbenchViewProps) {
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState('');
 
-  // 看板拖拽状态
-  const [draggingTaskId, setDraggingTaskId] = useState<string | null>(null);
+  // 看板拖拽状态（支持普通任务与项目同步卡片）
+  const [draggingKey, setDraggingKey] = useState<string | null>(null);
   const [dragOverCol, setDragOverCol] = useState<TaskColumn | null>(null);
 
-  // 每栏底部快捷添加任务
+  // 每栏底部快捷添加任务（含今日聚焦底部快捷添加）
   const [addingColumn, setAddingColumn] = useState<TaskColumn | null>(null);
+  const [addingInFocus, setAddingInFocus] = useState(false);
   const [newTaskDraft, setNewTaskDraft] = useState('');
 
   const projectMap = new Map(projects.map((p) => [p.id, p]));
-  const todayTasks = tasks.filter((t) => t.column === 'today').slice(0, 3);
-  const completedTodayCount = todayTasks.filter((t) => t.completed).length;
+  const activeProjects = projects.filter((p) => !p.completed);
+  const defaultNewTaskProjectId =
+    activeProjects[0]?.id ?? projects[0]?.id ?? '';
+
+  // 今日聚焦：不再限制 3 件，实时汇总「项目待跟进」+「所有手动今日任务」
+  const focusFollowUps = projectFollowUps.filter((f) => f.column === 'today');
+  const manualTodayTasks = tasks.filter((t) => t.column === 'today');
+  const pendingFocusCount =
+    focusFollowUps.length +
+    manualTodayTasks.filter((t) => !t.completed).length;
+  const totalFocusCount = focusFollowUps.length + manualTodayTasks.length;
+  const totalBoardCount = projectFollowUps.length + tasks.length;
+
   const todayHeaderText = getTodayChineseHeader();
 
   const startEditTask = (task: TaskItem) => {
@@ -157,10 +228,23 @@ export function WorkbenchView({
   const commitAddInColumn = (col: TaskColumn) => {
     const trimmed = newTaskDraft.trim();
     if (trimmed) {
-      onAddTaskInColumn(col, trimmed, projects[0]?.id ?? '');
+      onAddTaskInColumn(col, trimmed, defaultNewTaskProjectId);
     }
     setNewTaskDraft('');
     setAddingColumn(null);
+    setAddingInFocus(false);
+  };
+
+  const handleDropToColumn = (rawKey: string, targetCol: TaskColumn) => {
+    if (!rawKey) return;
+    if (rawKey.startsWith('followup::')) {
+      const parts = rawKey.split('::');
+      if (parts.length === 3) {
+        onMoveProjectFollowUpColumn(parts[1], parts[2], targetCol);
+      }
+    } else {
+      onMoveTaskColumn(rawKey, targetCol);
+    }
   };
 
   return (
@@ -200,7 +284,9 @@ export function WorkbenchView({
                 aria-selected={isActive}
                 onClick={() => onChangeTab(seg.id)}
                 className={`relative px-4 py-1.5 text-[13px] font-medium rounded-full transition-colors cursor-pointer ${
-                  isActive ? 'text-[#1D1D1F]' : 'text-[#86868B] hover:text-[#1D1D1F]'
+                  isActive
+                    ? 'text-[#1D1D1F]'
+                    : 'text-[#86868B] hover:text-[#1D1D1F]'
                 }`}
               >
                 {isActive && (
@@ -232,178 +318,379 @@ export function WorkbenchView({
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.98 }}
               transition={SPRING_TRANSITION}
-              className="max-w-[680px] mx-auto px-6 pt-16 pb-24"
+              className="max-w-[700px] mx-auto px-6 pt-12 pb-24"
             >
-              <div className="mb-10">
-                <div className="flex items-baseline justify-between">
-                  <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-[#1D1D1F]">
-                    今日聚焦
-                  </h1>
-                  <span className="text-[12px] font-medium text-[#86868B] tabular-nums">
-                    已完成 {completedTodayCount} / {todayTasks.length}
-                  </span>
+              {/* 页头：无色磨砂叠层专属图标 + 标题 + 动态同步提示 */}
+              <div className="mb-9 flex items-start justify-between gap-4">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <NavGlassIcon variant="focus" size="lg" active />
+                  <div className="min-w-0">
+                    <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-[#1D1D1F]">
+                      今日聚焦
+                    </h1>
+                    <p className="mt-0.5 text-[13px] text-[#86868B] tabular-nums">
+                      {focusFollowUps.length > 0
+                        ? `${todayHeaderText} · 已实时同步 ${focusFollowUps.length} 项项目跟进，随版本状态自动更新`
+                        : `${todayHeaderText} · 随当前项目版本实时更新待办，也可随时手动添加`}
+                    </p>
+                  </div>
                 </div>
-                <p className="mt-1.5 text-[13px] text-[#86868B] tabular-nums">
-                  {todayHeaderText} · 聚焦今天必须推进的 3 件事，双击文字可编辑
-                </p>
+                <span className="pt-1.5 shrink-0 text-[12px] font-medium text-[#86868B] tabular-nums">
+                  待推进 {pendingFocusCount} 项
+                </span>
               </div>
 
-              <div className="space-y-3">
-                {todayTasks.map((task) => {
-                  const project = projectMap.get(task.projectId);
-                  const isDone = Boolean(task.completed);
-                  const isEditing = editingTaskId === task.id;
+              {/* 1. 来自当前项目的实时跟进事项 */}
+              {focusFollowUps.length > 0 && (
+                <div className="space-y-3">
+                  <div className="px-1 flex items-center justify-between text-[11.5px] font-medium text-[#86868B]">
+                    <span>项目实时跟进</span>
+                    <span className="tabular-nums">
+                      {focusFollowUps.length} 项 · 按紧迫度排序
+                    </span>
+                  </div>
 
-                  return (
-                    <motion.div
-                      key={task.id}
-                      layout
-                      whileHover={{ y: -1 }}
-                      transition={SPRING_TRANSITION}
-                      className="group rounded-xl bg-white px-5 py-4 hairline-border card-hover-shadow flex items-start justify-between gap-4"
-                    >
-                      <div className="flex items-start gap-4 min-w-0 flex-1">
-                        <motion.button
-                          type="button"
-                          onClick={() => onToggleTaskComplete(task.id)}
-                          whileTap={{ scale: 0.84 }}
-                          aria-label={isDone ? '取消完成' : '标记完成'}
-                          className={`mt-0.5 w-[22px] h-[22px] rounded-full shrink-0 flex items-center justify-center transition-colors cursor-pointer ${
-                            isDone
-                              ? 'bg-[#0071E3] border border-[#0071E3]'
-                              : 'bg-white border-[1.5px] border-black/20 hover:border-[#0071E3]'
-                          }`}
-                        >
-                          <AnimatePresence initial={false}>
-                            {isDone && (
-                              <motion.span
-                                initial={{ scale: 0.4, opacity: 0 }}
-                                animate={{ scale: 1, opacity: 1 }}
-                                exit={{ scale: 0.4, opacity: 0 }}
-                                transition={SPRING_TRANSITION}
-                                className="flex items-center justify-center text-white"
-                              >
-                                <Check size={13} strokeWidth={2.4} />
-                              </motion.span>
-                            )}
-                          </AnimatePresence>
-                        </motion.button>
+                  {focusFollowUps.map((item) => {
+                    const showFeedback =
+                      (item.version.status === 'rejected' ||
+                        item.version.status === 'client_replied') &&
+                      Boolean(item.version.clientFeedback?.content);
 
-                        <div className="flex-1 min-w-0">
-                          {isEditing ? (
-                            <input
-                              type="text"
-                              autoFocus
-                              value={editDraft}
-                              onChange={(e) => setEditDraft(e.target.value)}
-                              onBlur={commitEditTask}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter') commitEditTask();
-                                if (e.key === 'Escape') {
-                                  setEditingTaskId(null);
-                                  setEditDraft('');
-                                }
-                              }}
-                              className="w-full rounded-lg bg-[#F5F5F7] px-2.5 py-1 text-[15px] font-medium text-[#1D1D1F] focus:outline-none focus:ring-1 focus:ring-[#0071E3]"
-                            />
-                          ) : (
-                            <div
-                              onDoubleClick={() => startEditTask(task)}
-                              onClick={() => onToggleTaskComplete(task.id)}
-                              className="text-left w-full cursor-pointer"
+                    return (
+                      <motion.div
+                        key={item.id}
+                        layout
+                        whileHover={{ y: -1 }}
+                        transition={SPRING_TRANSITION}
+                        className="group rounded-xl bg-white px-5 py-4 hairline-border card-hover-shadow flex items-start justify-between gap-4"
+                      >
+                        <div className="flex items-start gap-4 min-w-0 flex-1">
+                          <motion.button
+                            type="button"
+                            onClick={() =>
+                              onCompleteProjectFollowUp(
+                                item.projectId,
+                                item.versionId
+                              )
+                            }
+                            whileTap={{ scale: 0.84 }}
+                            title="标为最终定稿（移出今日待办）"
+                            aria-label={`将「${item.project.name} · ${item.moduleName}」标为最终定稿`}
+                            className="mt-0.5 w-[22px] h-[22px] rounded-full shrink-0 flex items-center justify-center bg-white border-[1.5px] border-black/20 hover:border-[#1E8E3E] hover:bg-[#E8F8EE]/60 text-transparent hover:text-[#1E8E3E] transition-colors cursor-pointer"
+                          >
+                            <Check size={12.5} strokeWidth={2.4} />
+                          </motion.button>
+
+                          <div className="flex-1 min-w-0">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onOpenProjectModule(
+                                  item.projectId,
+                                  item.moduleName
+                                )
+                              }
+                              className="text-left w-full cursor-pointer group/title"
                             >
-                              <span className="relative inline text-[15px] font-medium leading-[1.55] transition-colors duration-200">
-                                <span
-                                  className={
-                                    isDone ? 'text-[#AEAEB2]' : 'text-[#1D1D1F]'
-                                  }
-                                >
-                                  {task.title}
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="px-1.5 py-0.5 rounded-md bg-black/[0.045] text-[11.5px] font-medium text-[#1D1D1F] shrink-0">
+                                  {item.moduleName} · {item.version.version}
                                 </span>
-                                {isDone && (
-                                  <motion.span
-                                    initial={{ scaleX: 0 }}
-                                    animate={{ scaleX: 1 }}
-                                    transition={{
-                                      duration: 0.24,
-                                      ease: [0.22, 1, 0.36, 1],
-                                    }}
-                                    style={{ transformOrigin: 'left center' }}
-                                    className="absolute left-0 right-0 top-[52%] h-[1.5px] bg-[#AEAEB2]/80 pointer-events-none"
-                                  />
-                                )}
-                              </span>
-                            </div>
-                          )}
+                                <span className="text-[14.5px] font-medium leading-[1.5] text-[#1D1D1F] group-hover/title:text-[#0071E3] transition-colors line-clamp-2">
+                                  {item.version.summary}
+                                </span>
+                              </div>
+                            </button>
 
-                          {project && (
-                            <div className="mt-2">
+                            {showFeedback && item.version.clientFeedback && (
+                              <div className="mt-2 pl-2.5 border-l-2 border-black/[0.1] text-[12.5px] leading-[1.55] text-[#86868B] line-clamp-2">
+                                <span className="font-medium text-[#1D1D1F]/70">
+                                  客户反馈：
+                                </span>
+                                {item.version.clientFeedback.content}
+                              </div>
+                            )}
+
+                            <div className="mt-2.5 flex items-center gap-2.5">
                               <button
                                 type="button"
-                                onClick={() => onOpenProject(project.id)}
+                                onClick={() =>
+                                  onOpenProjectModule(
+                                    item.projectId,
+                                    item.moduleName
+                                  )
+                                }
                                 className="inline-flex items-center gap-1.5 px-2 py-0.5 -ml-2 rounded-md text-[12px] font-medium text-[#86868B] hover:text-[#1D1D1F] hover:bg-black/[0.04] transition-colors cursor-pointer"
                               >
                                 <ProjectIconGlyph
-                                  icon={project.icon}
-                                  customIcon={project.customIcon}
-                                  color={project.dotColor}
+                                  icon={item.project.icon}
+                                  customIcon={item.project.customIcon}
+                                  color={item.project.dotColor}
                                   size={12.5}
                                 />
-                                <span>{project.name}</span>
+                                <span>{item.project.name}</span>
+                                <ArrowUpRight
+                                  size={12}
+                                  strokeWidth={1.75}
+                                  className="opacity-0 group-hover:opacity-100 transition-opacity"
+                                />
                               </button>
+                              <span className="text-[11.5px] text-[#AEAEB2] tabular-nums">
+                                更新于 {item.version.date}
+                              </span>
                             </div>
-                          )}
+                          </div>
                         </div>
-                      </div>
 
-                      <div className="pt-0.5 shrink-0 flex items-center gap-1">
-                        <TaskStatusPill
-                          task={task}
-                          onToggle={() => onToggleTaskStatus(task.id)}
-                        />
-                        <button
-                          type="button"
-                          title="编辑任务"
-                          aria-label="编辑任务"
-                          onClick={() => startEditTask(task)}
-                          className="w-6 h-6 rounded-md flex items-center justify-center text-[#AEAEB2] hover:text-[#1D1D1F] hover:bg-black/[0.05] opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
-                        >
-                          <Pencil size={12.5} strokeWidth={1.75} />
-                        </button>
-                        <button
-                          type="button"
-                          title="删除任务"
-                          aria-label={`删除「${task.title}」`}
-                          onClick={() => onDeleteTask(task.id)}
-                          className="w-6 h-6 rounded-md flex items-center justify-center text-[#AEAEB2] hover:text-[#D93025] hover:bg-[#FDECEC] opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
-                        >
-                          <Trash2 size={13} strokeWidth={1.75} />
-                        </button>
-                      </div>
-                    </motion.div>
-                  );
-                })}
+                        <div className="pt-0.5 shrink-0 flex items-center gap-1">
+                          <FollowUpStatusPill
+                            item={item}
+                            onCycle={() =>
+                              onCycleProjectFollowUpStatus(
+                                item.projectId,
+                                item.versionId
+                              )
+                            }
+                          />
+                        </div>
+                      </motion.div>
+                    );
+                  })}
+                </div>
+              )}
 
-                {todayTasks.length === 0 && (
-                  <div className="rounded-xl py-12 text-center text-[13.5px] text-[#AEAEB2] bg-[#F5F5F7]/50 hairline-border">
-                    今日聚焦暂无任务，可切换至「推进看板」添加或按 ⌘K 快速记录
-                  </div>
+              {/* 2. 手动添加的个人今日待办 */}
+              {manualTodayTasks.length > 0 && (
+                <div
+                  className={
+                    focusFollowUps.length > 0 ? 'mt-7 space-y-3' : 'space-y-3'
+                  }
+                >
+                  {focusFollowUps.length > 0 && (
+                    <div className="px-1 flex items-center justify-between text-[11.5px] font-medium text-[#86868B]">
+                      <span>手动待办</span>
+                      <span className="tabular-nums">
+                        {manualTodayTasks.length} 项 · 双击文字可编辑
+                      </span>
+                    </div>
+                  )}
+
+                  {manualTodayTasks.map((task) => {
+                    const project = projectMap.get(task.projectId);
+                    const isDone = Boolean(task.completed);
+                    const isEditing = editingTaskId === task.id;
+
+                    return (
+                      <motion.div
+                        key={task.id}
+                        layout
+                        whileHover={{ y: -1 }}
+                        transition={SPRING_TRANSITION}
+                        className="group rounded-xl bg-white px-5 py-4 hairline-border card-hover-shadow flex items-start justify-between gap-4"
+                      >
+                        <div className="flex items-start gap-4 min-w-0 flex-1">
+                          <motion.button
+                            type="button"
+                            onClick={() => onToggleTaskComplete(task.id)}
+                            whileTap={{ scale: 0.84 }}
+                            aria-label={isDone ? '取消完成' : '标记完成'}
+                            className={`mt-0.5 w-[22px] h-[22px] rounded-full shrink-0 flex items-center justify-center transition-colors cursor-pointer ${
+                              isDone
+                                ? 'bg-[#0071E3] border border-[#0071E3]'
+                                : 'bg-white border-[1.5px] border-black/20 hover:border-[#0071E3]'
+                            }`}
+                          >
+                            <AnimatePresence initial={false}>
+                              {isDone && (
+                                <motion.span
+                                  initial={{ scale: 0.4, opacity: 0 }}
+                                  animate={{ scale: 1, opacity: 1 }}
+                                  exit={{ scale: 0.4, opacity: 0 }}
+                                  transition={SPRING_TRANSITION}
+                                  className="flex items-center justify-center text-white"
+                                >
+                                  <Check size={13} strokeWidth={2.4} />
+                                </motion.span>
+                              )}
+                            </AnimatePresence>
+                          </motion.button>
+
+                          <div className="flex-1 min-w-0">
+                            {isEditing ? (
+                              <input
+                                type="text"
+                                autoFocus
+                                value={editDraft}
+                                onChange={(e) => setEditDraft(e.target.value)}
+                                onBlur={commitEditTask}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') commitEditTask();
+                                  if (e.key === 'Escape') {
+                                    setEditingTaskId(null);
+                                    setEditDraft('');
+                                  }
+                                }}
+                                className="w-full rounded-lg bg-[#F5F5F7] px-2.5 py-1 text-[15px] font-medium text-[#1D1D1F] focus:outline-none focus:ring-1 focus:ring-[#0071E3]"
+                              />
+                            ) : (
+                              <div
+                                onDoubleClick={() => startEditTask(task)}
+                                onClick={() => onToggleTaskComplete(task.id)}
+                                className="text-left w-full cursor-pointer"
+                              >
+                                <span className="relative inline text-[15px] font-medium leading-[1.55] transition-colors duration-200">
+                                  <span
+                                    className={
+                                      isDone
+                                        ? 'text-[#AEAEB2]'
+                                        : 'text-[#1D1D1F]'
+                                    }
+                                  >
+                                    {task.title}
+                                  </span>
+                                  {isDone && (
+                                    <motion.span
+                                      initial={{ scaleX: 0 }}
+                                      animate={{ scaleX: 1 }}
+                                      transition={{
+                                        duration: 0.24,
+                                        ease: [0.22, 1, 0.36, 1],
+                                      }}
+                                      style={{ transformOrigin: 'left center' }}
+                                      className="absolute left-0 right-0 top-[52%] h-[1.5px] bg-[#AEAEB2]/80 pointer-events-none"
+                                    />
+                                  )}
+                                </span>
+                              </div>
+                            )}
+
+                            {project && (
+                              <div className="mt-2">
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenProject(project.id)}
+                                  className="inline-flex items-center gap-1.5 px-2 py-0.5 -ml-2 rounded-md text-[12px] font-medium text-[#86868B] hover:text-[#1D1D1F] hover:bg-black/[0.04] transition-colors cursor-pointer"
+                                >
+                                  <ProjectIconGlyph
+                                    icon={project.icon}
+                                    customIcon={project.customIcon}
+                                    color={project.dotColor}
+                                    size={12.5}
+                                  />
+                                  <span>{project.name}</span>
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="pt-0.5 shrink-0 flex items-center gap-1">
+                          <TaskStatusPill
+                            task={task}
+                            onToggle={() => onToggleTaskStatus(task.id)}
+                          />
+                          <button
+                            type="button"
+                            title="编辑任务"
+                            aria-label="编辑任务"
+                            onClick={() => startEditTask(task)}
+                            className="w-6 h-6 rounded-md flex items-center justify-center text-[#AEAEB2] hover:text-[#1D1D1F] hover:bg-black/[0.05] opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
+                          >
+                            <Pencil size={12.5} strokeWidth={1.75} />
+                          </button>
+                          <button
+                            type="button"
+                            title="删除任务"
+                            aria-label={`删除「${task.title}」`}
+                            onClick={() => onDeleteTask(task.id)}
+                            className="w-6 h-6 rounded-md flex items-center justify-center text-[#AEAEB2] hover:text-[#D93025] hover:bg-[#FDECEC] opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
+                          >
+                            <Trash2 size={13} strokeWidth={1.75} />
+                          </button>
+                        </div>
+                      </motion.div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* 空状态 */}
+              {totalFocusCount === 0 && (
+                <div className="rounded-xl py-12 px-6 text-center text-[13.5px] text-[#AEAEB2] bg-[#F5F5F7]/50 hairline-border">
+                  当前所有项目分项均已定稿或等待客户反馈中，暂无需要立刻推进的事项
+                </div>
+              )}
+
+              {/* 底部快捷添加手动今日待办 */}
+              <div className="mt-4">
+                {addingInFocus ? (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      commitAddInColumn('today');
+                    }}
+                    className="rounded-xl bg-white p-3.5 hairline-border flex items-center gap-2.5"
+                  >
+                    <input
+                      type="text"
+                      autoFocus
+                      value={newTaskDraft}
+                      onChange={(e) => setNewTaskDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Escape') {
+                          setAddingInFocus(false);
+                          setNewTaskDraft('');
+                        }
+                      }}
+                      placeholder="输入今天需要额外推进的待办事项，回车确认…"
+                      className="flex-1 text-[14px] text-[#1D1D1F] placeholder:text-[#AEAEB2] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAddingInFocus(false);
+                        setNewTaskDraft('');
+                      }}
+                      className="w-7 h-7 rounded-lg flex items-center justify-center text-[#86868B] hover:bg-black/[0.05] cursor-pointer"
+                    >
+                      <X size={14} strokeWidth={1.75} />
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={!newTaskDraft.trim()}
+                      className="px-3 py-1.5 rounded-lg bg-[#0071E3] hover:bg-[#0077ED] disabled:opacity-40 text-white text-[12.5px] font-medium cursor-pointer"
+                    >
+                      添加
+                    </button>
+                  </form>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAddingInFocus(true);
+                      setAddingColumn(null);
+                      setNewTaskDraft('');
+                    }}
+                    className="w-full py-2.5 px-3 rounded-xl text-[13px] font-medium text-[#86868B] hover:text-[#1D1D1F] hover:bg-black/[0.03] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <Plus size={14.5} strokeWidth={1.75} />
+                    <span>添加今日临时待办</span>
+                  </button>
                 )}
               </div>
 
               <AnimatePresence>
-                {completedTodayCount === todayTasks.length &&
-                  todayTasks.length > 0 && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: 6 }}
-                      transition={SPRING_TRANSITION}
-                      className="mt-8 text-center text-[13px] text-[#86868B]"
-                    >
-                      今日要事已全部完成，可以安心收工。
-                    </motion.div>
-                  )}
+                {pendingFocusCount === 0 && totalFocusCount > 0 && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 6 }}
+                    transition={SPRING_TRANSITION}
+                    className="mt-8 text-center text-[13px] text-[#86868B]"
+                  >
+                    今日待推进事项已全部处理完成，可以安心收工。
+                  </motion.div>
+                )}
               </AnimatePresence>
             </motion.section>
           ) : (
@@ -415,25 +702,33 @@ export function WorkbenchView({
               transition={SPRING_TRANSITION}
               className="max-w-[1180px] mx-auto px-8 pt-10 pb-20"
             >
-              <div className="mb-7 flex items-baseline justify-between">
-                <div>
-                  <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-[#1D1D1F]">
-                    推进看板
-                  </h1>
-                  <p className="mt-1 text-[13px] text-[#86868B]">
-                    支持三栏自由拖拽流转、双击任务编辑，点击项目名直达版本档案
-                  </p>
+              {/* 页头：无色磨砂叠层专属图标 + 标题 */}
+              <div className="mb-7 flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <NavGlassIcon variant="board" size="lg" active />
+                  <div className="min-w-0">
+                    <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-[#1D1D1F]">
+                      推进看板
+                    </h1>
+                    <p className="mt-0.5 text-[13px] text-[#86868B]">
+                      当前项目版本自动同步至此，支持三栏拖拽流转与点击直达分项档案
+                    </p>
+                  </div>
                 </div>
-                <span className="text-[12px] text-[#86868B] tabular-nums">
-                  共 {tasks.length} 项任务
+                <span className="shrink-0 text-[12px] text-[#86868B] tabular-nums">
+                  共 {totalBoardCount} 项
                 </span>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
                 {COLUMNS.map((col) => {
+                  const colFollowUps = projectFollowUps.filter(
+                    (f) => f.column === col.id
+                  );
                   const colTasks = tasks.filter((t) => t.column === col.id);
+                  const colCount = colFollowUps.length + colTasks.length;
                   const isDropTarget =
-                    dragOverCol === col.id && draggingTaskId !== null;
+                    dragOverCol === col.id && draggingKey !== null;
 
                   return (
                     <div
@@ -451,13 +746,12 @@ export function WorkbenchView({
                       }}
                       onDrop={(e) => {
                         e.preventDefault();
-                        const droppedId =
-                          e.dataTransfer.getData('text/plain') ||
-                          draggingTaskId;
-                        if (droppedId) {
-                          onMoveTaskColumn(droppedId, col.id);
+                        const droppedKey =
+                          e.dataTransfer.getData('text/plain') || draggingKey;
+                        if (droppedKey) {
+                          handleDropToColumn(droppedKey, col.id);
                         }
-                        setDraggingTaskId(null);
+                        setDraggingKey(null);
                         setDragOverCol(null);
                       }}
                       className={`rounded-2xl p-3.5 transition-colors duration-150 ${
@@ -474,15 +768,127 @@ export function WorkbenchView({
                           {col.title}
                         </h2>
                         <span className="text-[12px] font-medium text-[#86868B] tabular-nums">
-                          {colTasks.length}
+                          {colCount}
                         </span>
                       </div>
 
                       <div className="space-y-2.5 min-h-[60px]">
+                        {/* 来自项目版本的实时同步卡片 */}
+                        {colFollowUps.map((item) => {
+                          const dragToken = `followup::${item.projectId}::${item.versionId}`;
+                          const isBeingDragged = draggingKey === dragToken;
+
+                          return (
+                            <motion.div
+                              key={item.id}
+                              layout
+                              whileHover={{ y: -1.5 }}
+                              transition={SPRING_TRANSITION}
+                            >
+                              <article
+                                draggable
+                                onDragStart={(e) => {
+                                  e.dataTransfer.setData(
+                                    'text/plain',
+                                    dragToken
+                                  );
+                                  e.dataTransfer.effectAllowed = 'move';
+                                  setDraggingKey(dragToken);
+                                }}
+                                onDragEnd={() => {
+                                  setDraggingKey(null);
+                                  setDragOverCol(null);
+                                }}
+                                className={`group rounded-xl bg-white p-4 hairline-border card-hover-shadow transition-opacity cursor-grab active:cursor-grabbing ${
+                                  isBeingDragged ? 'opacity-45' : 'opacity-100'
+                                }`}
+                              >
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="flex items-start gap-1.5 flex-1 min-w-0">
+                                    <GripVertical
+                                      size={14}
+                                      strokeWidth={1.75}
+                                      className="mt-0.5 -ml-1.5 text-[#D1D1D6] opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
+                                    />
+                                    <div className="flex-1 min-w-0">
+                                      <div className="flex items-center gap-1.5 mb-1">
+                                        <span className="px-1.5 py-0.5 rounded bg-black/[0.045] text-[11px] font-medium text-[#1D1D1F] leading-none">
+                                          {item.moduleName} ·{' '}
+                                          {item.version.version}
+                                        </span>
+                                      </div>
+                                      <p
+                                        onClick={() =>
+                                          onOpenProjectModule(
+                                            item.projectId,
+                                            item.moduleName
+                                          )
+                                        }
+                                        className="text-[13.5px] font-medium leading-[1.5] text-[#1D1D1F] hover:text-[#0071E3] transition-colors line-clamp-2 cursor-pointer"
+                                      >
+                                        {item.version.summary}
+                                      </p>
+                                    </div>
+                                  </div>
+
+                                  <FollowUpStatusPill
+                                    item={item}
+                                    onCycle={() =>
+                                      onCycleProjectFollowUpStatus(
+                                        item.projectId,
+                                        item.versionId
+                                      )
+                                    }
+                                  />
+                                </div>
+
+                                <div className="mt-3 flex items-center justify-between gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      onOpenProjectModule(
+                                        item.projectId,
+                                        item.moduleName
+                                      )
+                                    }
+                                    className="inline-flex items-center gap-1.5 px-2 py-1 -ml-2 rounded-lg text-[12px] font-medium text-[#86868B] hover:text-[#1D1D1F] hover:bg-black/[0.04] transition-colors cursor-pointer min-w-0"
+                                  >
+                                    <ProjectIconGlyph
+                                      icon={item.project.icon}
+                                      customIcon={item.project.customIcon}
+                                      color={item.project.dotColor}
+                                      size={12.5}
+                                    />
+                                    <span className="truncate">
+                                      {item.project.name}
+                                    </span>
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    title="标为最终定稿"
+                                    aria-label="标为最终定稿"
+                                    onClick={() =>
+                                      onCompleteProjectFollowUp(
+                                        item.projectId,
+                                        item.versionId
+                                      )
+                                    }
+                                    className="w-6 h-6 rounded-md flex items-center justify-center text-[#AEAEB2] hover:text-[#1E8E3E] hover:bg-[#E8F8EE] opacity-0 group-hover:opacity-100 transition-all cursor-pointer shrink-0"
+                                  >
+                                    <Check size={13} strokeWidth={2.2} />
+                                  </button>
+                                </div>
+                              </article>
+                            </motion.div>
+                          );
+                        })}
+
+                        {/* 手动任务卡片 */}
                         {colTasks.map((task) => {
                           const project = projectMap.get(task.projectId);
                           const isEditing = editingTaskId === task.id;
-                          const isBeingDragged = draggingTaskId === task.id;
+                          const isBeingDragged = draggingKey === task.id;
 
                           return (
                             <motion.div
@@ -496,17 +902,19 @@ export function WorkbenchView({
                                 onDragStart={(e) => {
                                   e.dataTransfer.setData('text/plain', task.id);
                                   e.dataTransfer.effectAllowed = 'move';
-                                  setDraggingTaskId(task.id);
+                                  setDraggingKey(task.id);
                                 }}
                                 onDragEnd={() => {
-                                  setDraggingTaskId(null);
+                                  setDraggingKey(null);
                                   setDragOverCol(null);
                                 }}
                                 className={`group rounded-xl bg-white p-4 hairline-border card-hover-shadow transition-opacity ${
-                                  isBeingDragged
-                                    ? 'opacity-45'
-                                    : 'opacity-100'
-                                } ${!isEditing ? 'cursor-grab active:cursor-grabbing' : ''}`}
+                                  isBeingDragged ? 'opacity-45' : 'opacity-100'
+                                } ${
+                                  !isEditing
+                                    ? 'cursor-grab active:cursor-grabbing'
+                                    : ''
+                                }`}
                               >
                                 <div className="flex items-start justify-between gap-2.5">
                                   <div className="flex items-start gap-1.5 flex-1 min-w-0">
@@ -536,7 +944,9 @@ export function WorkbenchView({
                                       />
                                     ) : (
                                       <p
-                                        onDoubleClick={() => startEditTask(task)}
+                                        onDoubleClick={() =>
+                                          startEditTask(task)
+                                        }
                                         className={`text-[14px] font-medium leading-[1.55] flex-1 min-w-0 ${
                                           task.completed
                                             ? 'line-through text-[#AEAEB2]'
@@ -599,9 +1009,9 @@ export function WorkbenchView({
                           );
                         })}
 
-                        {colTasks.length === 0 && addingColumn !== col.id && (
+                        {colCount === 0 && addingColumn !== col.id && (
                           <div className="rounded-xl py-8 text-center text-[13px] text-[#AEAEB2]">
-                            拖入任务卡片至此栏
+                            拖入卡片至此栏
                           </div>
                         )}
                       </div>
@@ -655,6 +1065,7 @@ export function WorkbenchView({
                             type="button"
                             onClick={() => {
                               setAddingColumn(col.id);
+                              setAddingInFocus(false);
                               setNewTaskDraft('');
                             }}
                             className="w-full py-2 px-2.5 rounded-xl text-[12.5px] font-medium text-[#86868B] hover:text-[#1D1D1F] hover:bg-black/[0.04] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
