@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   Check,
@@ -18,7 +18,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   CreativeProject,
   FinalDeliverable,
@@ -32,6 +32,7 @@ import {
 } from '../types';
 import { BorderGlow } from './BorderGlow';
 import { ColorPickerAnchor } from './ColorPickerPopover';
+import { PillNav, PillNavItem } from './PillNav';
 import { ProjectIconBadge } from './ProjectIcon';
 import { InlineAddChip } from './InlineAddChip';
 import { getNowDateTime, getTodayISO } from '../utils/dateUtils';
@@ -114,7 +115,6 @@ export function VersionBoardView({
   );
 
   const tabStripRef = useRef<HTMLDivElement>(null);
-  const tabButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const finalFileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -152,15 +152,60 @@ export function VersionBoardView({
   }, [project.id, project.modules.length, updateScrollFades]);
 
   useEffect(() => {
-    const targetBtn = tabButtonRefs.current[activeModule];
-    if (targetBtn) {
-      targetBtn.scrollIntoView({
-        behavior: 'smooth',
-        inline: 'center',
-        block: 'nearest',
-      });
-    }
-  }, [activeModule]);
+    const raf = window.requestAnimationFrame(() => {
+      const targetBtn = tabStripRef.current?.querySelector<HTMLElement>(
+        '[aria-current="page"]'
+      );
+      if (targetBtn) {
+        targetBtn.scrollIntoView({
+          behavior: 'smooth',
+          inline: 'nearest',
+          block: 'nearest',
+        });
+      }
+      updateScrollFades();
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [activeModule, updateScrollFades]);
+
+  const moduleNavItems: PillNavItem[] = useMemo(() => {
+    const items: PillNavItem[] = [
+      {
+        id: ALL_MODULES_KEY,
+        label: '全部汇总',
+        badge: project.modules.length,
+      },
+      ...project.modules.map((mod) => {
+        const modCount = project.versions.filter((v) => v.module === mod).length;
+        return {
+          id: mod,
+          label: mod,
+          badge: modCount > 0 ? modCount : undefined,
+        };
+      }),
+      {
+        id: FINAL_CUT_KEY,
+        label: '最终成片',
+        icon: (
+          <Star
+            size={12.5}
+            strokeWidth={1.75}
+            className={
+              activeModule === FINAL_CUT_KEY
+                ? 'text-[#F5C16C] fill-[#F5C16C]'
+                : 'text-[#C88A4B]'
+            }
+          />
+        ),
+      },
+    ];
+    return items;
+  }, [project.modules, project.versions, activeModule]);
+
+  const activeModuleNavIndex = Math.max(
+    0,
+    moduleNavItems.findIndex((item) => item.id === activeModule)
+  );
 
   const filteredVersions =
     activeModule === ALL_MODULES_KEY || activeModule === FINAL_CUT_KEY
@@ -470,160 +515,54 @@ export function VersionBoardView({
             </div>
           </div>
 
-          {/* 分项模块切换栏 */}
-          <LayoutGroup id={`project-tabs-${project.id}`}>
-            <div
-              className="pb-4 mb-8 flex items-center gap-2"
-              style={{ borderBottom: '1px solid rgba(0, 0, 0, 0.06)' }}
-              role="tablist"
-              aria-label="项目分项模块"
-            >
-              <div className="relative flex-1 min-w-0">
-                {fadeLeft && (
-                  <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-7 z-20 bg-gradient-to-r from-white to-transparent" />
-                )}
-                {fadeRight && (
-                  <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 z-20 bg-gradient-to-l from-white to-transparent" />
-                )}
+          {/* 分项模块切换栏（React Bits PillNav 液体填充 + 翻转文字特效） */}
+          <div
+            className="pb-4 mb-8 flex items-center gap-2.5"
+            style={{ borderBottom: '1px solid rgba(0, 0, 0, 0.06)' }}
+          >
+            <div className="relative flex-1 min-w-0">
+              {fadeLeft && (
+                <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-7 z-20 bg-gradient-to-r from-white to-transparent" />
+              )}
+              {fadeRight && (
+                <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 z-20 bg-gradient-to-l from-white to-transparent" />
+              )}
 
-                <div
-                  ref={tabStripRef}
-                  onScroll={updateScrollFades}
-                  className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5 pr-3"
-                >
-                  <button
-                    ref={(el) => {
-                      tabButtonRefs.current[ALL_MODULES_KEY] = el;
-                    }}
-                    type="button"
-                    role="tab"
-                    aria-selected={activeModule === ALL_MODULES_KEY}
-                    onClick={() => onChangeModule(ALL_MODULES_KEY)}
-                    className={`relative shrink-0 h-[30px] px-3 rounded-full text-[13px] font-medium transition-colors cursor-pointer inline-flex items-center ${
-                      activeModule === ALL_MODULES_KEY
-                        ? 'text-[#1D1D1F]'
-                        : 'text-[#86868B] hover:text-[#1D1D1F] hover:bg-black/[0.03]'
-                    }`}
-                  >
-                    {activeModule === ALL_MODULES_KEY && (
-                      <motion.span
-                        layoutId="active-module-pill"
-                        transition={SPRING_TRANSITION}
-                        animate={{
-                          backgroundColor: '#F5F5F7',
-                          borderColor: 'rgba(0, 0, 0, 0.07)',
-                        }}
-                        className="absolute inset-0 rounded-full border"
-                      />
-                    )}
-                    <span className="relative z-10 inline-flex items-center gap-1.5">
-                      <span>全部汇总</span>
-                      <span className="text-[11px] text-[#86868B] tabular-nums">
-                        {project.modules.length}
-                      </span>
-                    </span>
-                  </button>
-
-                  {project.modules.map((mod) => {
-                    const isSelected = activeModule === mod;
-                    const modCount = project.versions.filter(
-                      (v) => v.module === mod
-                    ).length;
-
-                    return (
-                      <button
-                        key={mod}
-                        ref={(el) => {
-                          tabButtonRefs.current[mod] = el;
-                        }}
-                        type="button"
-                        role="tab"
-                        aria-selected={isSelected}
-                        onClick={() => onChangeModule(mod)}
-                        className={`relative shrink-0 h-[30px] px-3 rounded-full text-[13px] font-medium transition-colors cursor-pointer inline-flex items-center ${
-                          isSelected
-                            ? 'text-[#1D1D1F]'
-                            : 'text-[#86868B] hover:text-[#1D1D1F] hover:bg-black/[0.03]'
-                        }`}
-                      >
-                        {isSelected && (
-                          <motion.span
-                            layoutId="active-module-pill"
-                            transition={SPRING_TRANSITION}
-                            animate={{
-                              backgroundColor: '#F5F5F7',
-                              borderColor: 'rgba(0, 0, 0, 0.07)',
-                            }}
-                            className="absolute inset-0 rounded-full border"
-                          />
-                        )}
-                        <span className="relative z-10 inline-flex items-center gap-1.5">
-                          <span>{mod}</span>
-                          {modCount > 0 && (
-                            <span className="text-[11px] text-[#AEAEB2] tabular-nums">
-                              {modCount}
-                            </span>
-                          )}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="shrink-0 flex items-center gap-2 pl-1">
-                <InlineAddChip
-                  label="添加分项"
-                  placeholder="分项名称"
-                  size="md"
-                  inputWidth={104}
-                  existing={project.modules}
-                  onConfirm={(modName) => onAddModule(project.id, modName)}
+              <div
+                ref={tabStripRef}
+                onScroll={updateScrollFades}
+                className="flex items-center overflow-x-auto no-scrollbar py-2 -my-2 pr-4"
+              >
+                <PillNav
+                  key={project.id}
+                  items={moduleNavItems}
+                  activeIndex={activeModuleNavIndex}
+                  theme="light"
+                  size="sm"
+                  surface="glass"
+                  itemStyle="pill"
+                  hoverEffect="fill"
+                  indicator="pill"
+                  collapse="never"
+                  ariaLabel="项目分项模块"
+                  onItemClick={(item) => {
+                    if (item.id) onChangeModule(item.id);
+                  }}
                 />
-
-                <span
-                  className="h-4 w-[1px] shrink-0"
-                  style={{ backgroundColor: 'rgba(0, 0, 0, 0.08)' }}
-                />
-
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeModule === FINAL_CUT_KEY}
-                  onClick={() => onChangeModule(FINAL_CUT_KEY)}
-                  className={`relative shrink-0 h-[30px] px-3 rounded-full text-[13px] font-medium transition-colors cursor-pointer inline-flex items-center ${
-                    activeModule === FINAL_CUT_KEY
-                      ? 'text-[#1D1D1F]'
-                      : 'text-[#86868B] hover:text-[#1D1D1F] hover:bg-black/[0.03]'
-                  }`}
-                >
-                  {activeModule === FINAL_CUT_KEY && (
-                    <motion.span
-                      layoutId="active-module-pill"
-                      transition={SPRING_TRANSITION}
-                      animate={{
-                        backgroundColor: 'rgba(255, 244, 229, 0.92)',
-                        borderColor: 'rgba(178, 94, 9, 0.18)',
-                      }}
-                      className="absolute inset-0 rounded-full border"
-                    />
-                  )}
-                  <span className="relative z-10 inline-flex items-center gap-1.5 whitespace-nowrap">
-                    <Star
-                      size={13}
-                      strokeWidth={1.75}
-                      className={
-                        activeModule === FINAL_CUT_KEY
-                          ? 'text-[#B25E09] fill-[#B25E09] transition-colors'
-                          : 'text-[#C88A4B] transition-colors'
-                      }
-                    />
-                    <span>最终成片</span>
-                  </span>
-                </button>
               </div>
             </div>
-          </LayoutGroup>
+
+            <div className="shrink-0 flex items-center pl-1">
+              <InlineAddChip
+                label="添加分项"
+                placeholder="分项名称"
+                size="md"
+                inputWidth={104}
+                existing={project.modules}
+                onConfirm={(modName) => onAddModule(project.id, modName)}
+              />
+            </div>
+          </div>
 
           {/* 视图内容区 */}
           <AnimatePresence mode="wait">

@@ -15,6 +15,7 @@ import {
 } from '../types';
 import { BorderGlow } from './BorderGlow';
 import { FlexCarousel, FlexCarouselItem } from './FlexCarousel';
+import { GooeyNav } from './GooeyNav';
 import { ProjectIconBadge, ProjectIconGlyph } from './ProjectIcon';
 import {
   getAvailableLunarCycles,
@@ -408,9 +409,9 @@ export function AnnualSummaryView({
 
   return (
     <div className="h-full flex flex-col bg-white">
-      {/* 顶部栏：折叠展开按钮 + 居中农历年份切换胶囊 */}
+      {/* 顶部栏：折叠展开按钮 + 居中 GooeyNav 液态融滴农历年份切换 */}
       <header
-        className="h-[64px] shrink-0 px-6 flex items-center justify-between bg-white/90 backdrop-blur-md sticky top-0 z-10"
+        className="h-[64px] shrink-0 px-6 flex items-center justify-between bg-white/90 backdrop-blur-md sticky top-0 z-20"
         style={{ borderBottom: '1px solid rgba(0, 0, 0, 0.06)' }}
       >
         <div className="w-10 flex items-center">
@@ -427,41 +428,27 @@ export function AnnualSummaryView({
           )}
         </div>
 
-        <div
-          className="inline-flex items-center p-1 rounded-full bg-[#F5F5F7]"
-          style={{ border: '1px solid rgba(0, 0, 0, 0.06)' }}
-          role="tablist"
-          aria-label="农历年度周期切换"
-        >
-          {availableCycles.map((cycle) => {
-            const active = cycle.id === activeCycle.id;
-            return (
-              <button
-                key={cycle.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => onChangeLunarYear(cycle.id)}
-                className={`relative px-4 py-1.5 rounded-full text-[13px] font-medium tabular-nums transition-colors cursor-pointer ${
-                  active ? 'text-[#1D1D1F]' : 'text-[#86868B] hover:text-[#1D1D1F]'
-                }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="annual-lunar-pill"
-                    transition={SPRING_TRANSITION}
-                    className="absolute inset-0 rounded-full bg-white"
-                    style={{
-                      boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)',
-                      border: '1px solid rgba(0, 0, 0, 0.04)',
-                    }}
-                  />
-                )}
-                <span className="relative z-10">{cycle.label}</span>
-              </button>
-            );
-          })}
-        </div>
+        <GooeyNav
+          items={availableCycles.map((cycle) => ({ label: cycle.label }))}
+          activeIndex={Math.max(
+            0,
+            availableCycles.findIndex((c) => c.id === activeCycle.id)
+          )}
+          theme="light"
+          size="sm"
+          frame={true}
+          particleCount={15}
+          spread={56}
+          animationTime={600}
+          timeVariance={300}
+          gooeyness={0.5}
+          wobble={0.5}
+          hoverEffect={true}
+          onChange={(index) => {
+            const target = availableCycles[index];
+            if (target) onChangeLunarYear(target.id);
+          }}
+        />
 
         <div className="w-10" />
       </header>
