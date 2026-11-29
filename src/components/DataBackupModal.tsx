@@ -10,6 +10,7 @@ import {
 import { AnimatePresence, motion } from 'framer-motion';
 import { CreativeProject, SPRING_TRANSITION, TaskItem } from '../types';
 import { BorderGlow } from './BorderGlow';
+import HoldButton from './micro/HoldButton';
 import {
   PersistedWorkspace,
   exportWorkspaceBackupJson,
@@ -246,17 +247,25 @@ export function DataBackupModal({
                 className="pt-4 flex flex-wrap items-center justify-between gap-2"
                 style={{ borderTop: '1px solid rgba(0, 0, 0, 0.06)' }}
               >
-                <button
-                  type="button"
-                  onClick={() => {
+                <HoldButton
+                  backgroundColor="#FDECEC"
+                  textColor="#D93025"
+                  fillColor="#D93025"
+                  fillTextColor="#FFFFFF"
+                  size="sm"
+                  radius={10}
+                  holdTime={1400}
+                  glow={false}
+                  icon={<Trash2 size={13.5} strokeWidth={1.75} />}
+                  doneLabel="已清空"
+                  onTap={() => onNotify('高危操作：请长按 1.4 秒确认清空全部本地数据')}
+                  onHold={() => {
                     onClose();
                     onClearToEmpty();
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12.5px] font-medium text-[#D93025] hover:bg-[#FDECEC] transition-colors cursor-pointer"
                 >
-                  <Trash2 size={13.5} strokeWidth={1.75} />
-                  <span>清空全部，开启空白归档</span>
-                </button>
+                  按住清空数据
+                </HoldButton>
 
                 <button
                   type="button"

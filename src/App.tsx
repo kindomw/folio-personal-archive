@@ -593,25 +593,30 @@ export default function App() {
     [showToast]
   );
 
+  const handleDeleteProjectDirect = useCallback(
+    (project: CreativeProject) => {
+      setProjects((prev) => prev.filter((p) => p.id !== project.id));
+      setTasks((prev) => prev.filter((t) => t.projectId !== project.id));
+      setActiveRoute((prev) =>
+        prev.type === 'project' && prev.projectId === project.id
+          ? { type: 'workbench' }
+          : prev
+      );
+      showToast(`已删除项目「${project.name}」`);
+    },
+    [showToast]
+  );
+
   const handleRequestDeleteProject = useCallback(
     (project: CreativeProject) => {
       setConfirmState({
         title: `删除项目「${project.name}」？`,
         description: `该项目下的 ${project.versions.length} 个版本快照及相关任务将一并移除，此操作无法恢复。`,
         confirmLabel: '确认删除',
-        onConfirm: () => {
-          setProjects((prev) => prev.filter((p) => p.id !== project.id));
-          setTasks((prev) => prev.filter((t) => t.projectId !== project.id));
-          setActiveRoute((prev) =>
-            prev.type === 'project' && prev.projectId === project.id
-              ? { type: 'workbench' }
-              : prev
-          );
-          showToast(`已删除项目「${project.name}」`);
-        },
+        onConfirm: () => handleDeleteProjectDirect(project),
       });
     },
-    [showToast]
+    [handleDeleteProjectDirect]
   );
 
   const handleAddModule = useCallback(
@@ -778,24 +783,27 @@ export default function App() {
     [showToast]
   );
 
-  // 清空全部数据，进入干净的空白归档室
+  // 直接清空全部数据（用于 HoldButton 长按防误触后直接生效）
+  const handleClearToEmptyDirect = useCallback(() => {
+    void clearAllPersistedData();
+    setProjects([]);
+    setTasks([]);
+    setActiveModuleByProject({});
+    setIsDemoMode(false);
+    setActiveRoute({ type: 'workbench' });
+    showToast('已清空工作台，欢迎开始你的专属归档');
+  }, [showToast]);
+
+  // 清空全部数据，进入干净的空白归档室（用于侧边栏单击提示）
   const handleRequestClearToEmpty = useCallback(() => {
     setConfirmState({
       title: '清空全部数据并重新开始？',
       description:
         '将清空当前所有演示/已有项目与任务，为你腾出一个纯净空白的个人归档室。如需留底，可先点击「数据备份」导出 JSON。',
       confirmLabel: '确认清空',
-      onConfirm: () => {
-        void clearAllPersistedData();
-        setProjects([]);
-        setTasks([]);
-        setActiveModuleByProject({});
-        setIsDemoMode(false);
-        setActiveRoute({ type: 'workbench' });
-        showToast('已清空工作台，欢迎开始你的专属归档');
-      },
+      onConfirm: handleClearToEmptyDirect,
     });
-  }, [showToast]);
+  }, [handleClearToEmptyDirect]);
 
   // 重新载入演示数据
   const handleRequestResetToDemo = useCallback(() => {
@@ -1029,7 +1037,7 @@ export default function App() {
                 onDeleteVersion={handleDeleteVersion}
                 onUpdateVersion={handleUpdateVersion}
                 onUpdateProjectMeta={handleUpdateProjectMeta}
-                onDeleteProject={handleRequestDeleteProject}
+                onDeleteProject={handleDeleteProjectDirect}
                 onOpenNewVersion={(mod) => {
                   setNewVersionDefaultModule(mod);
                   setIsNewVersionOpen(true);
@@ -1100,7 +1108,7 @@ export default function App() {
         isDemoMode={isDemoMode}
         onClose={() => setIsBackupModalOpen(false)}
         onImportWorkspace={handleImportWorkspace}
-        onClearToEmpty={handleRequestClearToEmpty}
+        onClearToEmpty={handleClearToEmptyDirect}
         onResetToDemo={handleRequestResetToDemo}
         onNotify={showToast}
       />
@@ -1130,9 +1138,12 @@ export default function App() {
       <QuickCaptureModal
         isOpen={isQuickCaptureOpen}
         projects={projects}
+        tasks={tasks}
         defaultProjectId={defaultCaptureProjectId}
         onClose={() => setIsQuickCaptureOpen(false)}
         onSubmit={handleQuickCaptureSubmit}
+        onOpenProject={handleOpenProject}
+        onOpenProjectModule={handleOpenProjectModule}
       />
 
       {currentProject && (

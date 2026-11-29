@@ -22,6 +22,7 @@ import { BorderGlow } from './BorderGlow';
 import { GooeyNav } from './GooeyNav';
 import { NavGlassIcon } from './NavGlassIcon';
 import { ProjectIconGlyph } from './ProjectIcon';
+import { AnimatedList } from './micro/AnimatedList';
 import {
   computeWaitingDays,
   getTodayChineseHeader,
@@ -323,7 +324,7 @@ export function WorkbenchView({
                 </span>
               </div>
 
-              {/* 1. 来自当前项目的实时跟进事项 */}
+              {/* 1. 来自当前项目的实时跟进事项（AnimatedList 浅色微弹簧浮现 + 柔蓝微光悬停） */}
               {focusFollowUps.length > 0 && (
                 <div className="space-y-3">
                   <div className="px-1 flex items-center justify-between text-[11.5px] font-medium text-[#86868B]">
@@ -333,72 +334,43 @@ export function WorkbenchView({
                     </span>
                   </div>
 
-                  {focusFollowUps.map((item) => {
-                    const showFeedback =
-                      (item.version.status === 'rejected' ||
-                        item.version.status === 'client_replied') &&
-                      Boolean(item.version.clientFeedback?.content);
+                  <AnimatedList
+                    items={focusFollowUps}
+                    getKey={(item) => item.id}
+                    enableArrowNavigation
+                    listClassName="space-y-3"
+                    ariaLabel="项目实时跟进列表"
+                    renderItem={(item) => {
+                      const showFeedback =
+                        (item.version.status === 'rejected' ||
+                          item.version.status === 'client_replied') &&
+                        Boolean(item.version.clientFeedback?.content);
 
-                    return (
-                      <motion.div
-                        key={item.id}
-                        layout
-                        whileHover={{ y: -1 }}
-                        transition={SPRING_TRANSITION}
-                      >
+                      return (
                         <BorderGlow
                           borderRadius={12}
                           className="group"
                           innerClassName="px-5 py-4 !flex-row items-start justify-between gap-4"
                         >
-                        <div className="flex items-start gap-4 min-w-0 flex-1">
-                          <motion.button
-                            type="button"
-                            onClick={() =>
-                              onCompleteProjectFollowUp(
-                                item.projectId,
-                                item.versionId
-                              )
-                            }
-                            whileTap={{ scale: 0.84 }}
-                            title="标为最终定稿（移出今日待办）"
-                            aria-label={`将「${item.project.name} · ${item.moduleName}」标为最终定稿`}
-                            className="mt-0.5 w-[22px] h-[22px] rounded-full shrink-0 flex items-center justify-center bg-white border-[1.5px] border-black/20 hover:border-[#1E8E3E] hover:bg-[#E8F8EE]/60 text-transparent hover:text-[#1E8E3E] transition-colors cursor-pointer"
-                          >
-                            <Check size={12.5} strokeWidth={2.4} />
-                          </motion.button>
-
-                          <div className="flex-1 min-w-0">
-                            <button
+                          <div className="flex items-start gap-4 min-w-0 flex-1">
+                            <motion.button
                               type="button"
-                              onClick={() =>
-                                onOpenProjectModule(
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onCompleteProjectFollowUp(
                                   item.projectId,
-                                  item.moduleName
-                                )
-                              }
-                              className="text-left w-full cursor-pointer group/title"
+                                  item.versionId
+                                );
+                              }}
+                              whileTap={{ scale: 0.84 }}
+                              title="标为最终定稿（移出今日待办）"
+                              aria-label={`将「${item.project.name} · ${item.moduleName}」标为最终定稿`}
+                              className="mt-0.5 w-[22px] h-[22px] rounded-full shrink-0 flex items-center justify-center bg-white border-[1.5px] border-black/20 hover:border-[#1E8E3E] hover:bg-[#E8F8EE]/60 text-transparent hover:text-[#1E8E3E] transition-colors cursor-pointer"
                             >
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <span className="px-1.5 py-0.5 rounded-md bg-black/[0.045] text-[11.5px] font-medium text-[#1D1D1F] shrink-0">
-                                  {item.moduleName} · {item.version.version}
-                                </span>
-                                <span className="text-[14.5px] font-medium leading-[1.5] text-[#1D1D1F] group-hover/title:text-[#0071E3] transition-colors line-clamp-2">
-                                  {item.version.summary}
-                                </span>
-                              </div>
-                            </button>
+                              <Check size={12.5} strokeWidth={2.4} />
+                            </motion.button>
 
-                            {showFeedback && item.version.clientFeedback && (
-                              <div className="mt-2 pl-2.5 border-l-2 border-black/[0.1] text-[12.5px] leading-[1.55] text-[#86868B] line-clamp-2">
-                                <span className="font-medium text-[#1D1D1F]/70">
-                                  客户反馈：
-                                </span>
-                                {item.version.clientFeedback.content}
-                              </div>
-                            )}
-
-                            <div className="mt-2.5 flex items-center gap-2.5">
+                            <div className="flex-1 min-w-0">
                               <button
                                 type="button"
                                 onClick={() =>
@@ -407,47 +379,77 @@ export function WorkbenchView({
                                     item.moduleName
                                   )
                                 }
-                                className="inline-flex items-center gap-1.5 px-2 py-0.5 -ml-2 rounded-md text-[12px] font-medium text-[#86868B] hover:text-[#1D1D1F] hover:bg-black/[0.04] transition-colors cursor-pointer"
+                                className="text-left w-full cursor-pointer group/title"
                               >
-                                <ProjectIconGlyph
-                                  icon={item.project.icon}
-                                  customIcon={item.project.customIcon}
-                                  color={item.project.dotColor}
-                                  size={12.5}
-                                />
-                                <span>{item.project.name}</span>
-                                <ArrowUpRight
-                                  size={12}
-                                  strokeWidth={1.75}
-                                  className="opacity-0 group-hover:opacity-100 transition-opacity"
-                                />
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className="px-1.5 py-0.5 rounded-md bg-black/[0.045] text-[11.5px] font-medium text-[#1D1D1F] shrink-0">
+                                    {item.moduleName} · {item.version.version}
+                                  </span>
+                                  <span className="text-[14.5px] font-medium leading-[1.5] text-[#1D1D1F] group-hover/title:text-[#0071E3] transition-colors line-clamp-2">
+                                    {item.version.summary}
+                                  </span>
+                                </div>
                               </button>
-                              <span className="text-[11.5px] text-[#AEAEB2] tabular-nums">
-                                更新于 {item.version.date}
-                              </span>
+
+                              {showFeedback && item.version.clientFeedback && (
+                                <div className="mt-2 pl-2.5 border-l-2 border-black/[0.1] text-[12.5px] leading-[1.55] text-[#86868B] line-clamp-2">
+                                  <span className="font-medium text-[#1D1D1F]/70">
+                                    客户反馈：
+                                  </span>
+                                  {item.version.clientFeedback.content}
+                                </div>
+                              )}
+
+                              <div className="mt-2.5 flex items-center gap-2.5">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    onOpenProjectModule(
+                                      item.projectId,
+                                      item.moduleName
+                                    )
+                                  }
+                                  className="inline-flex items-center gap-1.5 px-2 py-0.5 -ml-2 rounded-md text-[12px] font-medium text-[#86868B] hover:text-[#1D1D1F] hover:bg-black/[0.04] transition-colors cursor-pointer"
+                                >
+                                  <ProjectIconGlyph
+                                    icon={item.project.icon}
+                                    customIcon={item.project.customIcon}
+                                    color={item.project.dotColor}
+                                    size={12.5}
+                                  />
+                                  <span>{item.project.name}</span>
+                                  <ArrowUpRight
+                                    size={12}
+                                    strokeWidth={1.75}
+                                    className="opacity-0 group-hover:opacity-100 transition-opacity"
+                                  />
+                                </button>
+                                <span className="text-[11.5px] text-[#AEAEB2] tabular-nums">
+                                  更新于 {item.version.date}
+                                </span>
+                              </div>
                             </div>
                           </div>
-                        </div>
 
-                        <div className="pt-0.5 shrink-0 flex items-center gap-1">
-                          <FollowUpStatusPill
-                            item={item}
-                            onCycle={() =>
-                              onCycleProjectFollowUpStatus(
-                                item.projectId,
-                                item.versionId
-                              )
-                            }
-                          />
-                        </div>
+                          <div className="pt-0.5 shrink-0 flex items-center gap-1">
+                            <FollowUpStatusPill
+                              item={item}
+                              onCycle={() =>
+                                onCycleProjectFollowUpStatus(
+                                  item.projectId,
+                                  item.versionId
+                                )
+                              }
+                            />
+                          </div>
                         </BorderGlow>
-                      </motion.div>
-                    );
-                  })}
+                      );
+                    }}
+                  />
                 </div>
               )}
 
-              {/* 2. 手动添加的个人今日待办 */}
+              {/* 2. 手动添加的个人今日待办（AnimatedList 浅色微弹簧浮现） */}
               {manualTodayTasks.length > 0 && (
                 <div
                   className={
@@ -463,147 +465,161 @@ export function WorkbenchView({
                     </div>
                   )}
 
-                  {manualTodayTasks.map((task) => {
-                    const project = projectMap.get(task.projectId);
-                    const isDone = Boolean(task.completed);
-                    const isEditing = editingTaskId === task.id;
+                  <AnimatedList
+                    items={manualTodayTasks}
+                    getKey={(task) => task.id}
+                    enableArrowNavigation
+                    listClassName="space-y-3"
+                    ariaLabel="今日手动待办列表"
+                    renderItem={(task) => {
+                      const project = projectMap.get(task.projectId);
+                      const isDone = Boolean(task.completed);
+                      const isEditing = editingTaskId === task.id;
 
-                    return (
-                      <motion.div
-                        key={task.id}
-                        layout
-                        whileHover={{ y: -1 }}
-                        transition={SPRING_TRANSITION}
-                      >
+                      return (
                         <BorderGlow
                           borderRadius={12}
                           className="group"
                           innerClassName="px-5 py-4 !flex-row items-start justify-between gap-4"
                         >
-                        <div className="flex items-start gap-4 min-w-0 flex-1">
-                          <motion.button
-                            type="button"
-                            onClick={() => onToggleTaskComplete(task.id)}
-                            whileTap={{ scale: 0.84 }}
-                            aria-label={isDone ? '取消完成' : '标记完成'}
-                            className={`mt-0.5 w-[22px] h-[22px] rounded-full shrink-0 flex items-center justify-center transition-colors cursor-pointer ${
-                              isDone
-                                ? 'bg-[#0071E3] border border-[#0071E3]'
-                                : 'bg-white border-[1.5px] border-black/20 hover:border-[#0071E3]'
-                            }`}
-                          >
-                            <AnimatePresence initial={false}>
-                              {isDone && (
-                                <motion.span
-                                  initial={{ scale: 0.4, opacity: 0 }}
-                                  animate={{ scale: 1, opacity: 1 }}
-                                  exit={{ scale: 0.4, opacity: 0 }}
-                                  transition={SPRING_TRANSITION}
-                                  className="flex items-center justify-center text-white"
-                                >
-                                  <Check size={13} strokeWidth={2.4} />
-                                </motion.span>
-                              )}
-                            </AnimatePresence>
-                          </motion.button>
-
-                          <div className="flex-1 min-w-0">
-                            {isEditing ? (
-                              <input
-                                type="text"
-                                autoFocus
-                                value={editDraft}
-                                onChange={(e) => setEditDraft(e.target.value)}
-                                onBlur={commitEditTask}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter') commitEditTask();
-                                  if (e.key === 'Escape') {
-                                    setEditingTaskId(null);
-                                    setEditDraft('');
-                                  }
-                                }}
-                                className="w-full rounded-lg bg-[#F5F5F7] px-2.5 py-1 text-[15px] font-medium text-[#1D1D1F] focus:outline-none focus:ring-1 focus:ring-[#0071E3]"
-                              />
-                            ) : (
-                              <div
-                                onDoubleClick={() => startEditTask(task)}
-                                onClick={() => onToggleTaskComplete(task.id)}
-                                className="text-left w-full cursor-pointer"
-                              >
-                                <span className="relative inline text-[15px] font-medium leading-[1.55] transition-colors duration-200">
-                                  <span
-                                    className={
-                                      isDone
-                                        ? 'text-[#AEAEB2]'
-                                        : 'text-[#1D1D1F]'
-                                    }
+                          <div className="flex items-start gap-4 min-w-0 flex-1">
+                            <motion.button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onToggleTaskComplete(task.id);
+                              }}
+                              whileTap={{ scale: 0.84 }}
+                              aria-label={isDone ? '取消完成' : '标记完成'}
+                              className={`mt-0.5 w-[22px] h-[22px] rounded-full shrink-0 flex items-center justify-center transition-colors cursor-pointer ${
+                                isDone
+                                  ? 'bg-[#0071E3] border border-[#0071E3]'
+                                  : 'bg-white border-[1.5px] border-black/20 hover:border-[#0071E3]'
+                              }`}
+                            >
+                              <AnimatePresence initial={false}>
+                                {isDone && (
+                                  <motion.span
+                                    initial={{ scale: 0.4, opacity: 0 }}
+                                    animate={{ scale: 1, opacity: 1 }}
+                                    exit={{ scale: 0.4, opacity: 0 }}
+                                    transition={SPRING_TRANSITION}
+                                    className="flex items-center justify-center text-white"
                                   >
-                                    {task.title}
-                                  </span>
-                                  {isDone && (
-                                    <motion.span
-                                      initial={{ scaleX: 0 }}
-                                      animate={{ scaleX: 1 }}
-                                      transition={{
-                                        duration: 0.24,
-                                        ease: [0.22, 1, 0.36, 1],
-                                      }}
-                                      style={{ transformOrigin: 'left center' }}
-                                      className="absolute left-0 right-0 top-[52%] h-[1.5px] bg-[#AEAEB2]/80 pointer-events-none"
-                                    />
-                                  )}
-                                </span>
-                              </div>
-                            )}
+                                    <Check size={13} strokeWidth={2.4} />
+                                  </motion.span>
+                                )}
+                              </AnimatePresence>
+                            </motion.button>
 
-                            {project && (
-                              <div className="mt-2">
-                                <button
-                                  type="button"
-                                  onClick={() => onOpenProject(project.id)}
-                                  className="inline-flex items-center gap-1.5 px-2 py-0.5 -ml-2 rounded-md text-[12px] font-medium text-[#86868B] hover:text-[#1D1D1F] hover:bg-black/[0.04] transition-colors cursor-pointer"
+                            <div className="flex-1 min-w-0">
+                              {isEditing ? (
+                                <input
+                                  type="text"
+                                  autoFocus
+                                  value={editDraft}
+                                  onChange={(e) => setEditDraft(e.target.value)}
+                                  onBlur={commitEditTask}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter') commitEditTask();
+                                    if (e.key === 'Escape') {
+                                      setEditingTaskId(null);
+                                      setEditDraft('');
+                                    }
+                                  }}
+                                  className="w-full rounded-lg bg-[#F5F5F7] px-2.5 py-1 text-[15px] font-medium text-[#1D1D1F] focus:outline-none focus:ring-1 focus:ring-[#0071E3]"
+                                />
+                              ) : (
+                                <div
+                                  onDoubleClick={() => startEditTask(task)}
+                                  onClick={() => onToggleTaskComplete(task.id)}
+                                  className="text-left w-full cursor-pointer"
                                 >
-                                  <ProjectIconGlyph
-                                    icon={project.icon}
-                                    customIcon={project.customIcon}
-                                    color={project.dotColor}
-                                    size={12.5}
-                                  />
-                                  <span>{project.name}</span>
-                                </button>
-                              </div>
-                            )}
-                          </div>
-                        </div>
+                                  <span className="relative inline text-[15px] font-medium leading-[1.55] transition-colors duration-200">
+                                    <span
+                                      className={
+                                        isDone
+                                          ? 'text-[#AEAEB2]'
+                                          : 'text-[#1D1D1F]'
+                                      }
+                                    >
+                                      {task.title}
+                                    </span>
+                                    {isDone && (
+                                      <motion.span
+                                        initial={{ scaleX: 0 }}
+                                        animate={{ scaleX: 1 }}
+                                        transition={{
+                                          duration: 0.24,
+                                          ease: [0.22, 1, 0.36, 1],
+                                        }}
+                                        style={{
+                                          transformOrigin: 'left center',
+                                        }}
+                                        className="absolute left-0 right-0 top-[52%] h-[1.5px] bg-[#AEAEB2]/80 pointer-events-none"
+                                      />
+                                    )}
+                                  </span>
+                                </div>
+                              )}
 
-                        <div className="pt-0.5 shrink-0 flex items-center gap-1">
-                          <TaskStatusPill
-                            task={task}
-                            onToggle={() => onToggleTaskStatus(task.id)}
-                          />
-                          <button
-                            type="button"
-                            title="编辑任务"
-                            aria-label="编辑任务"
-                            onClick={() => startEditTask(task)}
-                            className="w-6 h-6 rounded-md flex items-center justify-center text-[#AEAEB2] hover:text-[#1D1D1F] hover:bg-black/[0.05] opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
-                          >
-                            <Pencil size={12.5} strokeWidth={1.75} />
-                          </button>
-                          <button
-                            type="button"
-                            title="删除任务"
-                            aria-label={`删除「${task.title}」`}
-                            onClick={() => onDeleteTask(task.id)}
-                            className="w-6 h-6 rounded-md flex items-center justify-center text-[#AEAEB2] hover:text-[#D93025] hover:bg-[#FDECEC] opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
-                          >
-                            <Trash2 size={13} strokeWidth={1.75} />
-                          </button>
-                        </div>
+                              {project && (
+                                <div className="mt-2">
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      onOpenProject(project.id);
+                                    }}
+                                    className="inline-flex items-center gap-1.5 px-2 py-0.5 -ml-2 rounded-md text-[12px] font-medium text-[#86868B] hover:text-[#1D1D1F] hover:bg-black/[0.04] transition-colors cursor-pointer"
+                                  >
+                                    <ProjectIconGlyph
+                                      icon={project.icon}
+                                      customIcon={project.customIcon}
+                                      color={project.dotColor}
+                                      size={12.5}
+                                    />
+                                    <span>{project.name}</span>
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="pt-0.5 shrink-0 flex items-center gap-1">
+                            <TaskStatusPill
+                              task={task}
+                              onToggle={() => onToggleTaskStatus(task.id)}
+                            />
+                            <button
+                              type="button"
+                              title="编辑任务"
+                              aria-label="编辑任务"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                startEditTask(task);
+                              }}
+                              className="w-6 h-6 rounded-md flex items-center justify-center text-[#AEAEB2] hover:text-[#1D1D1F] hover:bg-black/[0.05] opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
+                            >
+                              <Pencil size={12.5} strokeWidth={1.75} />
+                            </button>
+                            <button
+                              type="button"
+                              title="删除任务"
+                              aria-label={`删除「${task.title}」`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onDeleteTask(task.id);
+                              }}
+                              className="w-6 h-6 rounded-md flex items-center justify-center text-[#AEAEB2] hover:text-[#D93025] hover:bg-[#FDECEC] opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
+                            >
+                              <Trash2 size={13} strokeWidth={1.75} />
+                            </button>
+                          </div>
                         </BorderGlow>
-                      </motion.div>
-                    );
-                  })}
+                      );
+                    }}
+                  />
                 </div>
               )}
 

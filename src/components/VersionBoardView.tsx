@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   Check,
@@ -8,6 +8,7 @@ import {
   Film,
   Layers,
   Link2,
+  Maximize2,
   MessageSquareText,
   PanelLeftOpen,
   Paperclip,
@@ -32,11 +33,14 @@ import {
 } from '../types';
 import { BorderGlow } from './BorderGlow';
 import { ColorPickerAnchor } from './ColorPickerPopover';
-import { JellyRadio, JellyRadioItemObject } from './JellyRadio';
 import { ProjectIconBadge } from './ProjectIcon';
 import { InlineAddChip } from './InlineAddChip';
+import { AnimatedList } from './micro/AnimatedList';
+import HoldButton from './micro/HoldButton';
 import { getNowDateTime, getTodayISO } from '../utils/dateUtils';
 import { revokeAndDeleteMedia, saveFileToBlobStore } from '../utils/storage';
+
+const PaperCrumple = lazy(() => import('./micro/PaperCrumple'));
 
 export const ALL_MODULES_KEY = '__ALL__';
 export const FINAL_CUT_KEY = '__FINAL_CUT__';
@@ -94,8 +98,6 @@ export function VersionBoardView({
 }: VersionBoardViewProps) {
   const [isFinalDragging, setIsFinalDragging] = useState(false);
   const [finalUploadError, setFinalUploadError] = useState<string | null>(null);
-  const [fadeLeft, setFadeLeft] = useState(false);
-  const [fadeRight, setFadeRight] = useState(false);
 
   // 项目标题/简述行内编辑
   const [isEditingProject, setIsEditingProject] = useState(false);
@@ -114,7 +116,6 @@ export function VersionBoardView({
     null
   );
 
-  const tabStripRef = useRef<HTMLDivElement>(null);
   const finalFileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -134,72 +135,6 @@ export function VersionBoardView({
     window.addEventListener('click', close);
     return () => window.removeEventListener('click', close);
   }, [statusMenuVersionId]);
-
-  const updateScrollFades = useCallback(() => {
-    const el = tabStripRef.current;
-    if (!el) return;
-    setFadeLeft(el.scrollLeft > 4);
-    setFadeRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
-  }, []);
-
-  useEffect(() => {
-    const raf = window.requestAnimationFrame(updateScrollFades);
-    window.addEventListener('resize', updateScrollFades);
-    return () => {
-      window.cancelAnimationFrame(raf);
-      window.removeEventListener('resize', updateScrollFades);
-    };
-  }, [project.id, project.modules.length, updateScrollFades]);
-
-  useEffect(() => {
-    const raf = window.requestAnimationFrame(() => {
-      const targetBtn = tabStripRef.current?.querySelector<HTMLElement>(
-        '[aria-checked="true"]'
-      );
-      if (targetBtn) {
-        targetBtn.scrollIntoView({
-          behavior: 'smooth',
-          inline: 'nearest',
-          block: 'nearest',
-        });
-      }
-      updateScrollFades();
-    });
-    return () => window.cancelAnimationFrame(raf);
-  }, [activeModule, updateScrollFades]);
-
-  const moduleRadioItems: JellyRadioItemObject[] = useMemo(() => {
-    return [
-      {
-        value: ALL_MODULES_KEY,
-        label: '全部汇总',
-        badge: project.modules.length,
-      },
-      ...project.modules.map((mod) => {
-        const modCount = project.versions.filter((v) => v.module === mod).length;
-        return {
-          value: mod,
-          label: mod,
-          badge: modCount > 0 ? modCount : undefined,
-        };
-      }),
-      {
-        value: FINAL_CUT_KEY,
-        label: '最终成片',
-        icon: (
-          <Star
-            size={12.5}
-            strokeWidth={1.75}
-            className={
-              activeModule === FINAL_CUT_KEY
-                ? 'text-[#F5C16C] fill-[#F5C16C]'
-                : 'text-[#C88A4B]'
-            }
-          />
-        ),
-      },
-    ];
-  }, [project.modules, project.versions, activeModule]);
 
   const filteredVersions =
     activeModule === ALL_MODULES_KEY || activeModule === FINAL_CUT_KEY
@@ -465,30 +400,52 @@ export function VersionBoardView({
               )}
             </div>
 
-            <div className="shrink-0 flex items-center gap-2">
-              <button
-                type="button"
-                title="删除此项目"
-                aria-label="删除此项目"
-                onClick={() => onDeleteProject(project)}
-                className="w-9 h-9 rounded-lg flex items-center justify-center text-[#86868B] hover:text-[#D93025] hover:bg-[#FDECEC]/70 transition-colors cursor-pointer"
+            <div className="shrink-0 flex flex-wrap items-center gap-2">
+              <HoldButton
+                backgroundColor="#FDECEC"
+                textColor="#D93025"
+                fillColor="#D93025"
+                fillTextColor="#FFFFFF"
+                size="sm"
+                radius={10}
+                holdTime={1400}
+                glow={false}
+                icon={<Trash2 size={14} strokeWidth={1.75} />}
+                doneLabel="已删除"
+                onTap={() => onNotify('高危操作：请长按 1.4 秒确认删除当前项目')}
+                onHold={() => onDeleteProject(project)}
               >
-                <Trash2 size={16} strokeWidth={1.75} />
-              </button>
+                按住删除项目
+              </HoldButton>
 
-              <motion.button
-                type="button"
-                whileTap={{ scale: 0.97 }}
-                onClick={() => onCompleteProject(project)}
-                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors cursor-pointer ${
-                  project.completed
-                    ? 'bg-[#E8F8EE] text-[#1E8E3E] hover:bg-[#DCF3E4]'
-                    : 'bg-white text-[#1D1D1F]/85 hover:bg-[#E8F8EE]/65 hover:text-[#1E8E3E] hairline-border'
-                }`}
-              >
-                <CheckCircle2 size={15} strokeWidth={1.75} />
-                <span>{project.completed ? '已完结' : '完结项目'}</span>
-              </motion.button>
+              {project.completed ? (
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.97 }}
+                  onClick={() => onCompleteProject(project)}
+                  className="inline-flex items-center gap-1.5 h-[34px] px-3.5 rounded-[10px] text-[13px] font-medium bg-[#E8F8EE] text-[#1E8E3E] hover:bg-[#DCF3E4] transition-colors cursor-pointer"
+                >
+                  <CheckCircle2 size={15} strokeWidth={1.75} />
+                  <span>已完结</span>
+                </motion.button>
+              ) : (
+                <HoldButton
+                  backgroundColor="#EBF4FF"
+                  textColor="#0071E3"
+                  fillColor="#0071E3"
+                  fillTextColor="#FFFFFF"
+                  size="sm"
+                  radius={10}
+                  holdTime={1200}
+                  glow={true}
+                  icon={<CheckCircle2 size={15} strokeWidth={1.75} />}
+                  doneLabel="项目已完结"
+                  onTap={() => onNotify('请长按 1.2 秒确认完结此项目')}
+                  onHold={() => onCompleteProject(project)}
+                >
+                  按住完结项目
+                </HoldButton>
+              )}
 
               <motion.button
                 type="button"
@@ -501,57 +458,137 @@ export function VersionBoardView({
                       : activeModule
                   )
                 }
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0071E3] hover:bg-[#0077ED] text-white text-[13px] font-medium transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 h-[34px] px-3.5 rounded-[10px] bg-[#0071E3] hover:bg-[#0077ED] text-white text-[13px] font-medium transition-colors cursor-pointer"
               >
-                <Plus size={16} strokeWidth={1.75} />
+                <Plus size={15.5} strokeWidth={1.75} />
                 <span>记录新版本</span>
               </motion.button>
             </div>
           </div>
 
-          {/* 分项模块切换栏（React Bits JellyRadio 果冻弹性碰撞切换） */}
+          {/* 上下两层分项导航栏（彻底取消横向滚动与半截白框，纯白主画布清晰换行） */}
           <div
-            className="pb-4 mb-8 flex items-center gap-2.5"
+            className="pb-5 mb-8 space-y-3.5"
             style={{ borderBottom: '1px solid rgba(0, 0, 0, 0.06)' }}
           >
-            <div className="relative flex-1 min-w-0">
-              {fadeLeft && (
-                <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-7 z-20 bg-gradient-to-r from-white to-transparent" />
-              )}
-              {fadeRight && (
-                <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 z-20 bg-gradient-to-l from-white to-transparent" />
-              )}
-
+            {/* 第一层（置顶固定，永不滚动）：Apple 风格双段胶囊切换器 */}
+            <div className="flex items-center justify-between gap-3">
               <div
-                ref={tabStripRef}
-                onScroll={updateScrollFades}
-                className="flex items-center overflow-x-auto no-scrollbar py-3 -my-3 px-2 -mx-2 pr-6"
+                className="inline-flex items-center p-1 rounded-full bg-[#F5F5F7]"
+                style={{ border: '1px solid rgba(0, 0, 0, 0.06)' }}
+                role="tablist"
+                aria-label="项目总览与最终成片切换"
               >
-                <JellyRadio
-                  key={project.id}
-                  items={moduleRadioItems}
-                  value={activeModule}
-                  onChange={(val) => onChangeModule(val)}
-                  chipColor="#F2F2F5"
-                  activeColor="#1D1D1F"
-                  textColor="#525257"
-                  activeTextColor="#FFFFFF"
-                  size="md"
-                  gap={8}
-                  radius={18}
-                  swell={0.2}
-                  barge={6}
-                  shrink={0.05}
-                  jelly={1}
-                  bounce={0.25}
-                  stagger={22}
-                  stiffness={580}
-                  ariaLabel="项目分项模块"
-                />
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeModule === ALL_MODULES_KEY}
+                  onClick={() => onChangeModule(ALL_MODULES_KEY)}
+                  className={`relative px-3.5 py-1.5 rounded-full text-[13px] font-medium transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                    activeModule === ALL_MODULES_KEY
+                      ? 'text-[#1D1D1F]'
+                      : 'text-[#86868B] hover:text-[#1D1D1F]'
+                  }`}
+                >
+                  {activeModule === ALL_MODULES_KEY && (
+                    <motion.span
+                      layoutId={`project-primary-segment-${project.id}`}
+                      transition={SPRING_TRANSITION}
+                      className="absolute inset-0 rounded-full bg-white"
+                      style={{
+                        boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)',
+                        border: '1px solid rgba(0, 0, 0, 0.04)',
+                      }}
+                    />
+                  )}
+                  <span className="relative z-10 inline-flex items-center gap-1.5">
+                    <span>全部汇总</span>
+                    <span className="text-[11px] text-[#86868B] tabular-nums">
+                      {project.modules.length}
+                    </span>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeModule === FINAL_CUT_KEY}
+                  onClick={() => onChangeModule(FINAL_CUT_KEY)}
+                  className={`relative px-3.5 py-1.5 rounded-full text-[13px] font-medium transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                    activeModule === FINAL_CUT_KEY
+                      ? 'text-[#1D1D1F]'
+                      : 'text-[#86868B] hover:text-[#1D1D1F]'
+                  }`}
+                >
+                  {activeModule === FINAL_CUT_KEY && (
+                    <motion.span
+                      layoutId={`project-primary-segment-${project.id}`}
+                      transition={SPRING_TRANSITION}
+                      className="absolute inset-0 rounded-full bg-white"
+                      style={{
+                        boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)',
+                        border: '1px solid rgba(0, 0, 0, 0.04)',
+                      }}
+                    />
+                  )}
+                  <span className="relative z-10 inline-flex items-center gap-1.5">
+                    <Star
+                      size={13}
+                      strokeWidth={1.75}
+                      className={
+                        activeModule === FINAL_CUT_KEY
+                          ? 'text-[#B25E09] fill-[#B25E09]'
+                          : 'text-[#C88A4B]'
+                      }
+                    />
+                    <span>最终成片</span>
+                  </span>
+                </button>
               </div>
             </div>
 
-            <div className="shrink-0 flex items-center pl-1">
+            {/* 第二层（直接铺在纯白主画布上）：自然换行独立小胶囊 + 添加分项 */}
+            <div
+              className="flex flex-wrap items-center gap-2"
+              role="tablist"
+              aria-label="项目具体分项模块"
+            >
+              {project.modules.map((mod) => {
+                const isSelected = activeModule === mod;
+                const modCount = project.versions.filter(
+                  (v) => v.module === mod
+                ).length;
+
+                return (
+                  <motion.button
+                    key={mod}
+                    type="button"
+                    role="tab"
+                    layout
+                    whileTap={{ scale: 0.96 }}
+                    transition={SPRING_TRANSITION}
+                    aria-selected={isSelected}
+                    onClick={() => onChangeModule(mod)}
+                    className={`h-[30px] px-3.5 rounded-full text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                      isSelected
+                        ? 'bg-[#1D1D1F] text-white shadow-sm'
+                        : 'bg-[#F5F5F7] text-[#1D1D1F] hover:bg-black/[0.08]'
+                    }`}
+                  >
+                    <span>{mod}</span>
+                    {modCount > 0 && (
+                      <span
+                        className={`text-[11px] tabular-nums ${
+                          isSelected ? 'text-white/70' : 'text-[#86868B]'
+                        }`}
+                      >
+                        {modCount}
+                      </span>
+                    )}
+                  </motion.button>
+                );
+              })}
+
               <InlineAddChip
                 label="添加分项"
                 placeholder="分项名称"
@@ -575,118 +612,119 @@ export function VersionBoardView({
                 className="space-y-3"
               >
                 {project.modules.length > 0 ? (
-                  project.modules.map((mod, idx) => {
-                    const modVersions = project.versions.filter(
-                      (v) => v.module === mod
-                    );
-                    const latest = modVersions[0];
-                    const badge = latest
-                      ? resolveStatusMeta(
-                          latest.status,
-                          latest.customStatusLabel
-                        )
-                      : null;
+                  <AnimatedList
+                    items={project.modules}
+                    getKey={(mod) => mod}
+                    enableArrowNavigation
+                    onItemSelect={(mod) => onChangeModule(mod)}
+                    listClassName="space-y-3"
+                    ariaLabel="全部汇总分项进度列表"
+                    renderItem={(mod, idx) => {
+                      const modVersions = project.versions.filter(
+                        (v) => v.module === mod
+                      );
+                      const latest = modVersions[0];
+                      const badge = latest
+                        ? resolveStatusMeta(
+                            latest.status,
+                            latest.customStatusLabel
+                          )
+                        : null;
 
-                    return (
-                      <motion.div
-                        key={mod}
-                        whileHover={{ y: -1.5 }}
-                        transition={SPRING_TRANSITION}
-                      >
+                      return (
                         <BorderGlow
                           borderRadius={12}
-                          onClick={() => onChangeModule(mod)}
                           className="group cursor-pointer"
                           innerClassName="p-5 flex-col sm:!flex-row sm:items-center justify-between gap-4"
                         >
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2.5">
-                            <span className="text-[13px] font-medium text-[#AEAEB2] tabular-nums">
-                              {idx + 1}.
-                            </span>
-                            <h2 className="text-[15px] font-medium text-[#1D1D1F] group-hover:text-[#0071E3] transition-colors">
-                              {mod}
-                            </h2>
-
-                            {latest ? (
-                              <>
-                                <span className="font-mono tabular-nums text-[12px] font-semibold text-[#1D1D1F] bg-[#F5F5F7] px-2 py-0.5 rounded-md">
-                                  {latest.version}
-                                </span>
-                                {badge && (
-                                  <span
-                                    className="rounded-full px-2.5 py-0.5 text-[11.5px] font-medium"
-                                    style={{
-                                      backgroundColor: badge.bg,
-                                      color: badge.text,
-                                    }}
-                                  >
-                                    {badge.label}
-                                  </span>
-                                )}
-                                <span className="text-[12px] text-[#AEAEB2] tabular-nums">
-                                  {latest.date} · 共 {modVersions.length} 版
-                                </span>
-                              </>
-                            ) : (
-                              <span className="rounded-full px-2.5 py-0.5 text-[11.5px] font-medium bg-[#F5F5F7] text-[#AEAEB2]">
-                                待开始
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2.5">
+                              <span className="text-[13px] font-medium text-[#AEAEB2] tabular-nums">
+                                {idx + 1}.
                               </span>
-                            )}
+                              <h2 className="text-[15px] font-medium text-[#1D1D1F] group-hover:text-[#0071E3] transition-colors">
+                                {mod}
+                              </h2>
+
+                              {latest ? (
+                                <>
+                                  <span className="font-mono tabular-nums text-[12px] font-semibold text-[#1D1D1F] bg-[#F5F5F7] px-2 py-0.5 rounded-md">
+                                    {latest.version}
+                                  </span>
+                                  {badge && (
+                                    <span
+                                      className="rounded-full px-2.5 py-0.5 text-[11.5px] font-medium"
+                                      style={{
+                                        backgroundColor: badge.bg,
+                                        color: badge.text,
+                                      }}
+                                    >
+                                      {badge.label}
+                                    </span>
+                                  )}
+                                  <span className="text-[12px] text-[#AEAEB2] tabular-nums">
+                                    {latest.date} · 共 {modVersions.length} 版
+                                  </span>
+                                </>
+                              ) : (
+                                <span className="rounded-full px-2.5 py-0.5 text-[11.5px] font-medium bg-[#F5F5F7] text-[#AEAEB2]">
+                                  待开始
+                                </span>
+                              )}
+                            </div>
+
+                            <p
+                              className={`mt-2 text-[13.5px] leading-[1.55] line-clamp-1 ${
+                                latest ? 'text-[#86868B]' : 'text-[#AEAEB2]'
+                              }`}
+                            >
+                              {latest
+                                ? latest.summary
+                                : '尚未记录该分项方案，点击进入并创建 V1 版本'}
+                            </p>
                           </div>
 
-                          <p
-                            className={`mt-2 text-[13.5px] leading-[1.55] line-clamp-1 ${
-                              latest ? 'text-[#86868B]' : 'text-[#AEAEB2]'
-                            }`}
-                          >
-                            {latest
-                              ? latest.summary
-                              : '尚未记录该分项方案，点击进入并创建 V1 版本'}
-                          </p>
-                        </div>
+                          <div className="flex items-center gap-2.5 shrink-0">
+                            {latest && latest.images.length > 0 && (
+                              <div className="flex items-center gap-1.5 mr-1">
+                                {latest.images.slice(0, 3).map((img) => (
+                                  <div
+                                    key={img.id}
+                                    className="w-[68px] h-[46px] rounded-md overflow-hidden bg-[#F5F5F7] hairline-border shrink-0"
+                                  >
+                                    <img
+                                      src={img.src}
+                                      alt={img.title}
+                                      className="w-full h-full object-cover"
+                                    />
+                                  </div>
+                                ))}
+                              </div>
+                            )}
 
-                        <div className="flex items-center gap-2.5 shrink-0">
-                          {latest && latest.images.length > 0 && (
-                            <div className="flex items-center gap-1.5 mr-1">
-                              {latest.images.slice(0, 3).map((img) => (
-                                <div
-                                  key={img.id}
-                                  className="w-[68px] h-[46px] rounded-md overflow-hidden bg-[#F5F5F7] hairline-border shrink-0"
-                                >
-                                  <img
-                                    src={img.src}
-                                    alt={img.title}
-                                    className="w-full h-full object-cover"
-                                  />
-                                </div>
-                              ))}
-                            </div>
-                          )}
+                            <button
+                              type="button"
+                              title={`删除「${mod}」分项`}
+                              aria-label={`删除「${mod}」分项`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onDeleteModule(project.id, mod);
+                              }}
+                              className="w-7 h-7 rounded-lg flex items-center justify-center text-[#AEAEB2] hover:text-[#D93025] hover:bg-[#FDECEC] opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
+                            >
+                              <Trash2 size={14} strokeWidth={1.75} />
+                            </button>
 
-                          <button
-                            type="button"
-                            title={`删除「${mod}」分项`}
-                            aria-label={`删除「${mod}」分项`}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onDeleteModule(project.id, mod);
-                            }}
-                            className="w-7 h-7 rounded-lg flex items-center justify-center text-[#AEAEB2] hover:text-[#D93025] hover:bg-[#FDECEC] opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
-                          >
-                            <Trash2 size={14} strokeWidth={1.75} />
-                          </button>
-
-                          <ChevronRight
-                            size={16}
-                            strokeWidth={1.75}
-                            className="text-[#AEAEB2] group-hover:text-[#1D1D1F] group-hover:translate-x-0.5 transition-all shrink-0"
-                          />
-                        </div>
+                            <ChevronRight
+                              size={16}
+                              strokeWidth={1.75}
+                              className="text-[#AEAEB2] group-hover:text-[#1D1D1F] group-hover:translate-x-0.5 transition-all shrink-0"
+                            />
+                          </div>
                         </BorderGlow>
-                      </motion.div>
-                    );
-                  })
+                      );
+                    }}
+                  />
                 ) : (
                   <BorderGlow
                     borderRadius={16}
@@ -925,8 +963,13 @@ export function VersionBoardView({
                       style={{ backgroundColor: 'rgba(0, 0, 0, 0.08)' }}
                     />
 
-                    <div className="space-y-8">
-                      {filteredVersions.map((snapshot, index) => {
+                    <AnimatedList
+                      items={filteredVersions}
+                      getKey={(snapshot) => snapshot.id}
+                      enableArrowNavigation
+                      listClassName="space-y-8"
+                      ariaLabel={`${activeModule} 版本历史时间轴`}
+                      renderItem={(snapshot, index) => {
                         const badge = resolveStatusMeta(
                           snapshot.status,
                           snapshot.customStatusLabel
@@ -937,7 +980,7 @@ export function VersionBoardView({
                           statusMenuVersionId === snapshot.id;
 
                         return (
-                          <div key={snapshot.id} className="relative">
+                          <div className="relative">
                             <span
                               className={`absolute -left-7 top-6 w-[15px] h-[15px] rounded-full flex items-center justify-center bg-white ${
                                 isLatest ? 'ring-2 ring-[#0071E3]/20' : ''
@@ -950,15 +993,11 @@ export function VersionBoardView({
                               />
                             </span>
 
-                            <motion.div
-                              whileHover={isEditingThis ? undefined : { y: -1 }}
-                              transition={SPRING_TRANSITION}
+                            <BorderGlow
+                              borderRadius={12}
+                              className="group"
+                              innerClassName="p-6"
                             >
-                              <BorderGlow
-                                borderRadius={12}
-                                className="group"
-                                innerClassName="p-6"
-                              >
                               {/* 头部：版本号 + 分项 + 日期 + 可直接点击切换的状态胶囊 + 编辑/删除 */}
                               <div className="flex flex-wrap items-center justify-between gap-3">
                                 <div className="flex flex-wrap items-center gap-2.5">
@@ -1182,34 +1221,121 @@ export function VersionBoardView({
                                     </p>
                                   </div>
 
-                                  {snapshot.images.length > 0 && (
-                                    <div className="mt-5 grid grid-cols-3 gap-3">
-                                      {snapshot.images.map((img, imgIdx) => (
-                                        <button
-                                          key={img.id}
-                                          type="button"
-                                          onClick={() =>
-                                            onOpenQuickLook(
-                                              snapshot.images,
-                                              imgIdx
-                                            )
-                                          }
-                                          className="group/img relative aspect-[3/2] rounded-lg overflow-hidden bg-[#F5F5F7] hairline-border cursor-zoom-in text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3]"
-                                        >
-                                          <img
-                                            src={img.src}
-                                            alt={img.title}
-                                            className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover/img:scale-[1.03]"
-                                          />
-                                          <div className="absolute inset-x-0 bottom-0 px-2.5 py-2 bg-gradient-to-t from-black/55 to-transparent opacity-0 group-hover/img:opacity-100 transition-opacity duration-200">
-                                            <span className="block text-[11px] font-medium text-white truncate">
-                                              {img.title}
-                                            </span>
+                                  {snapshot.images.length > 0 &&
+                                    (snapshot.status === 'rejected' ? (
+                                      <div className="mt-5 space-y-3">
+                                        {/* 客户打回专属 3D 揉纸解压彩蛋 */}
+                                        <div className="relative rounded-xl bg-[#F5F5F7]/75 hairline-border overflow-hidden">
+                                          <Suspense
+                                            fallback={
+                                              <div className="h-[240px] flex items-center justify-center text-[12px] text-[#AEAEB2]">
+                                                正在载入 3D 揉纸画布…
+                                              </div>
+                                            }
+                                          >
+                                            <PaperCrumple
+                                              src={snapshot.images[0].src}
+                                              alt={snapshot.images[0].title}
+                                              sceneHeight={240}
+                                              width={320}
+                                              height={200}
+                                              releaseBehavior="restore"
+                                              paperColor="#F5F5F7"
+                                              shadowOpacity={0.12}
+                                            />
+                                          </Suspense>
+
+                                          <button
+                                            type="button"
+                                            title="放大查看原图"
+                                            aria-label="放大查看原图"
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              onOpenQuickLook(
+                                                snapshot.images,
+                                                0
+                                              );
+                                            }}
+                                            className="absolute top-3 right-3 w-7 h-7 rounded-full bg-white/80 hover:bg-white backdrop-blur-md hairline-border flex items-center justify-center text-[#86868B] hover:text-[#1D1D1F] transition-colors cursor-pointer z-10"
+                                          >
+                                            <Maximize2
+                                              size={12.5}
+                                              strokeWidth={1.75}
+                                            />
+                                          </button>
+
+                                          <div
+                                            className="pointer-events-none absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-white/78 backdrop-blur-md text-[11.5px] font-medium text-[#1D1D1F]/75 z-10"
+                                            style={{
+                                              border:
+                                                '1px solid rgba(0, 0, 0, 0.07)',
+                                              boxShadow:
+                                                '0 2px 8px rgba(0, 0, 0, 0.06)',
+                                            }}
+                                          >
+                                            按住可揉皱废稿解压
                                           </div>
-                                        </button>
-                                      ))}
-                                    </div>
-                                  )}
+                                        </div>
+
+                                        {snapshot.images.length > 1 && (
+                                          <div className="grid grid-cols-3 gap-3">
+                                            {snapshot.images
+                                              .slice(1)
+                                              .map((img, extraIdx) => (
+                                                <button
+                                                  key={img.id}
+                                                  type="button"
+                                                  onClick={() =>
+                                                    onOpenQuickLook(
+                                                      snapshot.images,
+                                                      extraIdx + 1
+                                                    )
+                                                  }
+                                                  className="group/img relative aspect-[3/2] rounded-lg overflow-hidden bg-[#F5F5F7] hairline-border cursor-zoom-in text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3]"
+                                                >
+                                                  <img
+                                                    src={img.src}
+                                                    alt={img.title}
+                                                    className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover/img:scale-[1.03]"
+                                                  />
+                                                  <div className="absolute inset-x-0 bottom-0 px-2.5 py-2 bg-gradient-to-t from-black/55 to-transparent opacity-0 group-hover/img:opacity-100 transition-opacity duration-200">
+                                                    <span className="block text-[11px] font-medium text-white truncate">
+                                                      {img.title}
+                                                    </span>
+                                                  </div>
+                                                </button>
+                                              ))}
+                                          </div>
+                                        )}
+                                      </div>
+                                    ) : (
+                                      <div className="mt-5 grid grid-cols-3 gap-3">
+                                        {snapshot.images.map((img, imgIdx) => (
+                                          <button
+                                            key={img.id}
+                                            type="button"
+                                            onClick={() =>
+                                              onOpenQuickLook(
+                                                snapshot.images,
+                                                imgIdx
+                                              )
+                                            }
+                                            className="group/img relative aspect-[3/2] rounded-lg overflow-hidden bg-[#F5F5F7] hairline-border cursor-zoom-in text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3]"
+                                          >
+                                            <img
+                                              src={img.src}
+                                              alt={img.title}
+                                              className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover/img:scale-[1.03]"
+                                            />
+                                            <div className="absolute inset-x-0 bottom-0 px-2.5 py-2 bg-gradient-to-t from-black/55 to-transparent opacity-0 group-hover/img:opacity-100 transition-opacity duration-200">
+                                              <span className="block text-[11px] font-medium text-white truncate">
+                                                {img.title}
+                                              </span>
+                                            </div>
+                                          </button>
+                                        ))}
+                                      </div>
+                                    ))}
 
                                   {((snapshot.attachments &&
                                     snapshot.attachments.length > 0) ||
@@ -1344,12 +1470,11 @@ export function VersionBoardView({
                                   )}
                                 </>
                               )}
-                              </BorderGlow>
-                            </motion.div>
+                            </BorderGlow>
                           </div>
                         );
-                      })}
-                    </div>
+                      }}
+                    />
                   </div>
                 ) : (
                   <BorderGlow
