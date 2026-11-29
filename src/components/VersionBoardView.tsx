@@ -32,7 +32,7 @@ import {
 } from '../types';
 import { BorderGlow } from './BorderGlow';
 import { ColorPickerAnchor } from './ColorPickerPopover';
-import { PillNav, PillNavItem } from './PillNav';
+import { JellyRadio, JellyRadioItemObject } from './JellyRadio';
 import { ProjectIconBadge } from './ProjectIcon';
 import { InlineAddChip } from './InlineAddChip';
 import { getNowDateTime, getTodayISO } from '../utils/dateUtils';
@@ -154,7 +154,7 @@ export function VersionBoardView({
   useEffect(() => {
     const raf = window.requestAnimationFrame(() => {
       const targetBtn = tabStripRef.current?.querySelector<HTMLElement>(
-        '[aria-current="page"]'
+        '[aria-checked="true"]'
       );
       if (targetBtn) {
         targetBtn.scrollIntoView({
@@ -168,23 +168,23 @@ export function VersionBoardView({
     return () => window.cancelAnimationFrame(raf);
   }, [activeModule, updateScrollFades]);
 
-  const moduleNavItems: PillNavItem[] = useMemo(() => {
-    const items: PillNavItem[] = [
+  const moduleRadioItems: JellyRadioItemObject[] = useMemo(() => {
+    return [
       {
-        id: ALL_MODULES_KEY,
+        value: ALL_MODULES_KEY,
         label: '全部汇总',
         badge: project.modules.length,
       },
       ...project.modules.map((mod) => {
         const modCount = project.versions.filter((v) => v.module === mod).length;
         return {
-          id: mod,
+          value: mod,
           label: mod,
           badge: modCount > 0 ? modCount : undefined,
         };
       }),
       {
-        id: FINAL_CUT_KEY,
+        value: FINAL_CUT_KEY,
         label: '最终成片',
         icon: (
           <Star
@@ -199,13 +199,7 @@ export function VersionBoardView({
         ),
       },
     ];
-    return items;
   }, [project.modules, project.versions, activeModule]);
-
-  const activeModuleNavIndex = Math.max(
-    0,
-    moduleNavItems.findIndex((item) => item.id === activeModule)
-  );
 
   const filteredVersions =
     activeModule === ALL_MODULES_KEY || activeModule === FINAL_CUT_KEY
@@ -515,7 +509,7 @@ export function VersionBoardView({
             </div>
           </div>
 
-          {/* 分项模块切换栏（React Bits PillNav 液体填充 + 翻转文字特效） */}
+          {/* 分项模块切换栏（React Bits JellyRadio 果冻弹性碰撞切换） */}
           <div
             className="pb-4 mb-8 flex items-center gap-2.5"
             style={{ borderBottom: '1px solid rgba(0, 0, 0, 0.06)' }}
@@ -531,23 +525,28 @@ export function VersionBoardView({
               <div
                 ref={tabStripRef}
                 onScroll={updateScrollFades}
-                className="flex items-center overflow-x-auto no-scrollbar py-2 -my-2 pr-4"
+                className="flex items-center overflow-x-auto no-scrollbar py-3 -my-3 px-2 -mx-2 pr-6"
               >
-                <PillNav
+                <JellyRadio
                   key={project.id}
-                  items={moduleNavItems}
-                  activeIndex={activeModuleNavIndex}
-                  theme="light"
-                  size="sm"
-                  surface="glass"
-                  itemStyle="pill"
-                  hoverEffect="fill"
-                  indicator="pill"
-                  collapse="never"
+                  items={moduleRadioItems}
+                  value={activeModule}
+                  onChange={(val) => onChangeModule(val)}
+                  chipColor="#F2F2F5"
+                  activeColor="#1D1D1F"
+                  textColor="#525257"
+                  activeTextColor="#FFFFFF"
+                  size="md"
+                  gap={8}
+                  radius={18}
+                  swell={0.2}
+                  barge={6}
+                  shrink={0.05}
+                  jelly={1}
+                  bounce={0.25}
+                  stagger={22}
+                  stiffness={580}
                   ariaLabel="项目分项模块"
-                  onItemClick={(item) => {
-                    if (item.id) onChangeModule(item.id);
-                  }}
                 />
               </div>
             </div>
