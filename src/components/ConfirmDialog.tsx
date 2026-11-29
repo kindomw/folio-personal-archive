@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Trash2 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { SPRING_TRANSITION } from '../types';
+import { BorderGlow } from './BorderGlow';
 
 export interface ConfirmState {
   title: string;
@@ -44,8 +45,13 @@ export function ConfirmDialog({ state, onClose }: ConfirmDialogProps) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 6 }}
             transition={SPRING_TRANSITION}
-            className="glass-modal rounded-2xl w-full max-w-[360px] p-6 text-center"
+            className="w-full max-w-[360px]"
           >
+            <BorderGlow
+              surface="modal"
+              borderRadius={16}
+              innerClassName="p-6 text-center"
+            >
             <div className="w-10 h-10 rounded-full bg-[#FDECEC] text-[#D93025] mx-auto flex items-center justify-center">
               <Trash2 size={17} strokeWidth={1.75} />
             </div>
@@ -73,6 +79,7 @@ export function ConfirmDialog({ state, onClose }: ConfirmDialogProps) {
                 {state.confirmLabel}
               </button>
             </div>
+            </BorderGlow>
           </motion.div>
         </motion.div>
       )}

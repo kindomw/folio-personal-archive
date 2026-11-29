@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Award, CheckCircle2, RotateCcw, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CreativeProject, SPRING_TRANSITION } from '../types';
+import { BorderGlow } from './BorderGlow';
 import { ProjectIconBadge } from './ProjectIcon';
 import { getTodayISO } from '../utils/dateUtils';
 
@@ -57,8 +58,14 @@ export function ProjectCompleteModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 10 }}
             transition={SPRING_TRANSITION}
-            className="glass-modal rounded-2xl w-full max-w-[440px] p-7 text-center relative"
+            className="w-full max-w-[440px]"
           >
+            <BorderGlow
+              surface="modal"
+              borderRadius={16}
+              animated
+              innerClassName="p-7 text-center relative"
+            >
             <button
               type="button"
               onClick={onClose}
@@ -90,7 +97,12 @@ export function ProjectCompleteModal({
             </p>
 
             <div className="mt-6 grid grid-cols-2 gap-3">
-              <div className="rounded-xl bg-[#F5F5F7]/90 py-3.5 px-4 hairline-border">
+              <BorderGlow
+                borderRadius={12}
+                backgroundColor="#F5F5F7"
+                glowRadius={14}
+                innerClassName="py-3.5 px-4"
+              >
                 <div className="text-[12px] text-[#86868B]">项目历时</div>
                 <div className="mt-1 text-[22px] font-semibold tracking-[-0.02em] text-[#1D1D1F] tabular-nums">
                   {durationDays}
@@ -98,8 +110,13 @@ export function ProjectCompleteModal({
                     天
                   </span>
                 </div>
-              </div>
-              <div className="rounded-xl bg-[#F5F5F7]/90 py-3.5 px-4 hairline-border">
+              </BorderGlow>
+              <BorderGlow
+                borderRadius={12}
+                backgroundColor="#F5F5F7"
+                glowRadius={14}
+                innerClassName="py-3.5 px-4"
+              >
                 <div className="text-[12px] text-[#86868B]">累计迭代版本</div>
                 <div className="mt-1 text-[22px] font-semibold tracking-[-0.02em] text-[#1D1D1F] tabular-nums">
                   {project.versions.length}
@@ -107,7 +124,7 @@ export function ProjectCompleteModal({
                     版
                   </span>
                 </div>
-              </div>
+              </BorderGlow>
             </div>
 
             <div className="mt-6 flex items-center justify-center gap-2.5">
@@ -145,6 +162,7 @@ export function ProjectCompleteModal({
                 <span>取消完结，恢复为进行中</span>
               </button>
             </div>
+            </BorderGlow>
           </motion.div>
         </motion.div>
       )}

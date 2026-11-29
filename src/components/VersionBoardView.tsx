@@ -650,13 +650,17 @@ export function VersionBoardView({
                       : null;
 
                     return (
-                      <motion.article
+                      <motion.div
                         key={mod}
                         whileHover={{ y: -1.5 }}
                         transition={SPRING_TRANSITION}
-                        onClick={() => onChangeModule(mod)}
-                        className="group rounded-xl bg-white p-5 hairline-border card-hover-shadow cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                       >
+                        <BorderGlow
+                          borderRadius={12}
+                          onClick={() => onChangeModule(mod)}
+                          className="group cursor-pointer"
+                          innerClassName="p-5 flex-col sm:!flex-row sm:items-center justify-between gap-4"
+                        >
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2.5">
                             <span className="text-[13px] font-medium text-[#AEAEB2] tabular-nums">
@@ -741,11 +745,16 @@ export function VersionBoardView({
                             className="text-[#AEAEB2] group-hover:text-[#1D1D1F] group-hover:translate-x-0.5 transition-all shrink-0"
                           />
                         </div>
-                      </motion.article>
+                        </BorderGlow>
+                      </motion.div>
                     );
                   })
                 ) : (
-                  <div className="rounded-2xl bg-[#F5F5F7]/55 py-16 px-6 text-center hairline-border">
+                  <BorderGlow
+                    borderRadius={16}
+                    backgroundColor="#F5F5F7"
+                    innerClassName="py-16 px-6 text-center"
+                  >
                     <div className="w-10 h-10 rounded-xl bg-white hairline-border mx-auto mb-3.5 flex items-center justify-center text-[#86868B]">
                       <Layers size={18} strokeWidth={1.75} />
                     </div>
@@ -755,7 +764,7 @@ export function VersionBoardView({
                     <p className="mt-1 text-[13px] text-[#86868B]">
                       点击上方「+ 添加分项」建立你的专属归档结构
                     </p>
-                  </div>
+                  </BorderGlow>
                 )}
               </motion.div>
             ) : activeModule === FINAL_CUT_KEY ? (
@@ -769,15 +778,8 @@ export function VersionBoardView({
               >
                 <BorderGlow
                   borderRadius={16}
-                  backgroundColor="#FFFFFF"
-                  edgeSensitivity={16}
-                  glowColor="38 58 60"
-                  glowRadius={26}
-                  glowIntensity={0.48}
-                  coneSpread={28}
-                  fillOpacity={0.16}
+                  glowRadius={24}
                   animated
-                  colors={[project.dotColor, '#D4B483', '#86B8F2']}
                 >
                 <div
                   onDragOver={(e) => {
@@ -908,7 +910,7 @@ export function VersionBoardView({
                   </div>
                 )}
 
-                <div className="rounded-xl bg-white p-6 hairline-border space-y-5">
+                <BorderGlow borderRadius={12} innerClassName="p-6 space-y-5">
                   <div>
                     <label className="block text-[12px] font-medium text-[#86868B] mb-2">
                       成片交付链接（网盘 / 审片室 / 上线地址）
@@ -952,7 +954,7 @@ export function VersionBoardView({
                       className="w-full rounded-lg bg-[#F5F5F7]/70 focus:bg-white px-3.5 py-2.5 text-[14px] leading-[1.6] text-[#1D1D1F] placeholder:text-[#AEAEB2] hairline-border focus:outline-none focus:border-[#0071E3] resize-none transition-colors"
                     />
                   </div>
-                </div>
+                </BorderGlow>
               </motion.div>
             ) : (
               /* C. 单分项历史时间轴（支持原地切换状态、编辑迭代说明与补充客户反馈留档） */
@@ -1010,11 +1012,15 @@ export function VersionBoardView({
                               />
                             </span>
 
-                            <motion.article
+                            <motion.div
                               whileHover={isEditingThis ? undefined : { y: -1 }}
                               transition={SPRING_TRANSITION}
-                              className="group rounded-xl bg-white p-6 hairline-border card-hover-shadow"
                             >
+                              <BorderGlow
+                                borderRadius={12}
+                                className="group"
+                                innerClassName="p-6"
+                              >
                               {/* 头部：版本号 + 分项 + 日期 + 可直接点击切换的状态胶囊 + 编辑/删除 */}
                               <div className="flex flex-wrap items-center justify-between gap-3">
                                 <div className="flex flex-wrap items-center gap-2.5">
@@ -1346,11 +1352,17 @@ export function VersionBoardView({
                                   )}
 
                                   {snapshot.clientFeedback ? (
-                                    <div
-                                      className="mt-5 rounded-xl bg-[#F5F5F7] px-4 py-3.5"
+                                    <BorderGlow
+                                      borderRadius={12}
+                                      backgroundColor="#F5F5F7"
+                                      glowRadius={16}
+                                      glowIntensity={0.34}
+                                      fillOpacity={0.09}
+                                      className="mt-5"
                                       style={{
                                         borderLeft: '3px solid #6E8CA0',
                                       }}
+                                      innerClassName="px-4 py-3.5"
                                     >
                                       <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                                         <div className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#1D1D1F]">
@@ -1374,7 +1386,7 @@ export function VersionBoardView({
                                       <p className="text-[13.5px] leading-[1.6] text-[#1D1D1F]/88">
                                         “{snapshot.clientFeedback.content}”
                                       </p>
-                                    </div>
+                                    </BorderGlow>
                                   ) : (
                                     <div className="mt-4 pt-3 opacity-0 group-hover:opacity-100 transition-opacity" style={{ borderTop: '1px solid rgba(0,0,0,0.05)' }}>
                                       <button
@@ -1394,14 +1406,19 @@ export function VersionBoardView({
                                   )}
                                 </>
                               )}
-                            </motion.article>
+                              </BorderGlow>
+                            </motion.div>
                           </div>
                         );
                       })}
                     </div>
                   </div>
                 ) : (
-                  <div className="rounded-2xl bg-[#F5F5F7]/55 py-16 px-6 text-center hairline-border">
+                  <BorderGlow
+                    borderRadius={16}
+                    backgroundColor="#F5F5F7"
+                    innerClassName="py-16 px-6 text-center items-center"
+                  >
                     <div className="w-10 h-10 rounded-xl bg-white hairline-border mx-auto mb-3.5 flex items-center justify-center text-[#86868B]">
                       <Layers size={18} strokeWidth={1.75} />
                     </div>
@@ -1419,7 +1436,7 @@ export function VersionBoardView({
                       <Plus size={15} strokeWidth={1.75} />
                       <span>为「{activeModule}」记录 V1</span>
                     </button>
-                  </div>
+                  </BorderGlow>
                 )}
               </motion.div>
             )}

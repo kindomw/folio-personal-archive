@@ -366,14 +366,6 @@ export function WorkbenchView({
                       >
                         <BorderGlow
                           borderRadius={12}
-                          backgroundColor="#FFFFFF"
-                          edgeSensitivity={18}
-                          glowColor="212 80 56"
-                          glowRadius={20}
-                          glowIntensity={0.4}
-                          coneSpread={26}
-                          fillOpacity={0.14}
-                          colors={[item.project.dotColor, '#86B8F2', '#C7C7CC']}
                           className="group"
                           innerClassName="px-5 py-4 !flex-row items-start justify-between gap-4"
                         >
@@ -503,18 +495,6 @@ export function WorkbenchView({
                       >
                         <BorderGlow
                           borderRadius={12}
-                          backgroundColor="#FFFFFF"
-                          edgeSensitivity={18}
-                          glowColor="212 80 56"
-                          glowRadius={20}
-                          glowIntensity={0.38}
-                          coneSpread={26}
-                          fillOpacity={0.12}
-                          colors={[
-                            project?.dotColor ?? '#0071E3',
-                            '#86B8F2',
-                            '#C7C7CC',
-                          ]}
                           className="group"
                           innerClassName="px-5 py-4 !flex-row items-start justify-between gap-4"
                         >
@@ -647,53 +627,59 @@ export function WorkbenchView({
 
               {/* 空状态 */}
               {totalFocusCount === 0 && (
-                <div className="rounded-xl py-12 px-6 text-center text-[13.5px] text-[#AEAEB2] bg-[#F5F5F7]/50 hairline-border">
+                <BorderGlow
+                  borderRadius={12}
+                  backgroundColor="#F5F5F7"
+                  innerClassName="py-12 px-6 text-center text-[13.5px] text-[#AEAEB2]"
+                >
                   当前所有项目分项均已定稿或等待客户反馈中，暂无需要立刻推进的事项
-                </div>
+                </BorderGlow>
               )}
 
               {/* 底部快捷添加手动今日待办 */}
               <div className="mt-4">
                 {addingInFocus ? (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      commitAddInColumn('today');
-                    }}
-                    className="rounded-xl bg-white p-3.5 hairline-border flex items-center gap-2.5"
-                  >
-                    <input
-                      type="text"
-                      autoFocus
-                      value={newTaskDraft}
-                      onChange={(e) => setNewTaskDraft(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Escape') {
+                  <BorderGlow borderRadius={12}>
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        commitAddInColumn('today');
+                      }}
+                      className="p-3.5 flex items-center gap-2.5"
+                    >
+                      <input
+                        type="text"
+                        autoFocus
+                        value={newTaskDraft}
+                        onChange={(e) => setNewTaskDraft(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Escape') {
+                            setAddingInFocus(false);
+                            setNewTaskDraft('');
+                          }
+                        }}
+                        placeholder="输入今天需要额外推进的待办事项，回车确认…"
+                        className="flex-1 text-[14px] text-[#1D1D1F] placeholder:text-[#AEAEB2] focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
                           setAddingInFocus(false);
                           setNewTaskDraft('');
-                        }
-                      }}
-                      placeholder="输入今天需要额外推进的待办事项，回车确认…"
-                      className="flex-1 text-[14px] text-[#1D1D1F] placeholder:text-[#AEAEB2] focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAddingInFocus(false);
-                        setNewTaskDraft('');
-                      }}
-                      className="w-7 h-7 rounded-lg flex items-center justify-center text-[#86868B] hover:bg-black/[0.05] cursor-pointer"
-                    >
-                      <X size={14} strokeWidth={1.75} />
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={!newTaskDraft.trim()}
-                      className="px-3 py-1.5 rounded-lg bg-[#0071E3] hover:bg-[#0077ED] disabled:opacity-40 text-white text-[12.5px] font-medium cursor-pointer"
-                    >
-                      添加
-                    </button>
-                  </form>
+                        }}
+                        className="w-7 h-7 rounded-lg flex items-center justify-center text-[#86868B] hover:bg-black/[0.05] cursor-pointer"
+                      >
+                        <X size={14} strokeWidth={1.75} />
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={!newTaskDraft.trim()}
+                        className="px-3 py-1.5 rounded-lg bg-[#0071E3] hover:bg-[#0077ED] disabled:opacity-40 text-white text-[12.5px] font-medium cursor-pointer"
+                      >
+                        添加
+                      </button>
+                    </form>
+                  </BorderGlow>
                 ) : (
                   <button
                     type="button"
@@ -762,8 +748,12 @@ export function WorkbenchView({
                     dragOverCol === col.id && draggingKey !== null;
 
                   return (
-                    <div
+                    <BorderGlow
                       key={col.id}
+                      borderRadius={16}
+                      backgroundColor={isDropTarget ? '#EBF4FF' : '#F5F5F7'}
+                      glowIntensity={0.34}
+                      fillOpacity={0.09}
                       onDragOver={(e) => {
                         e.preventDefault();
                         if (dragOverCol !== col.id) setDragOverCol(col.id);
@@ -785,14 +775,12 @@ export function WorkbenchView({
                         setDraggingKey(null);
                         setDragOverCol(null);
                       }}
-                      className={`rounded-2xl p-3.5 transition-colors duration-150 ${
-                        isDropTarget ? 'bg-[#EBF4FF]/65' : 'bg-[#F5F5F7]/70'
-                      }`}
                       style={{
                         border: isDropTarget
-                          ? '1px dashed rgba(0, 113, 227, 0.45)'
-                          : '1px solid rgba(0, 0, 0, 0.05)',
+                          ? '1px dashed rgba(0, 113, 227, 0.5)'
+                          : '1px solid rgba(0, 0, 0, 0.06)',
                       }}
+                      innerClassName="p-3.5"
                     >
                       <div className="px-1.5 pb-3 flex items-center justify-between">
                         <h2 className="text-[14px] font-medium text-[#1D1D1F]">
@@ -816,7 +804,8 @@ export function WorkbenchView({
                               whileHover={{ y: -1.5 }}
                               transition={SPRING_TRANSITION}
                             >
-                              <article
+                              <BorderGlow
+                                borderRadius={12}
                                 draggable
                                 onDragStart={(e) => {
                                   e.dataTransfer.setData(
@@ -830,9 +819,10 @@ export function WorkbenchView({
                                   setDraggingKey(null);
                                   setDragOverCol(null);
                                 }}
-                                className={`group rounded-xl bg-white p-4 hairline-border card-hover-shadow transition-opacity cursor-grab active:cursor-grabbing ${
+                                className={`group transition-opacity cursor-grab active:cursor-grabbing ${
                                   isBeingDragged ? 'opacity-45' : 'opacity-100'
                                 }`}
+                                innerClassName="p-4"
                               >
                                 <div className="flex items-start justify-between gap-2">
                                   <div className="flex items-start gap-1.5 flex-1 min-w-0">
@@ -910,7 +900,7 @@ export function WorkbenchView({
                                     <Check size={13} strokeWidth={2.2} />
                                   </button>
                                 </div>
-                              </article>
+                              </BorderGlow>
                             </motion.div>
                           );
                         })}
@@ -928,7 +918,8 @@ export function WorkbenchView({
                               whileHover={{ y: -1.5 }}
                               transition={SPRING_TRANSITION}
                             >
-                              <article
+                              <BorderGlow
+                                borderRadius={12}
                                 draggable={!isEditing}
                                 onDragStart={(e) => {
                                   e.dataTransfer.setData('text/plain', task.id);
@@ -939,13 +930,14 @@ export function WorkbenchView({
                                   setDraggingKey(null);
                                   setDragOverCol(null);
                                 }}
-                                className={`group rounded-xl bg-white p-4 hairline-border card-hover-shadow transition-opacity ${
+                                className={`group transition-opacity ${
                                   isBeingDragged ? 'opacity-45' : 'opacity-100'
                                 } ${
                                   !isEditing
                                     ? 'cursor-grab active:cursor-grabbing'
                                     : ''
                                 }`}
+                                innerClassName="p-4"
                               >
                                 <div className="flex items-start justify-between gap-2.5">
                                   <div className="flex items-start gap-1.5 flex-1 min-w-0">
@@ -1035,7 +1027,7 @@ export function WorkbenchView({
                                     </button>
                                   </div>
                                 </div>
-                              </article>
+                              </BorderGlow>
                             </motion.div>
                           );
                         })}
@@ -1050,47 +1042,49 @@ export function WorkbenchView({
                       {/* 栏底快捷新增任务 */}
                       <div className="mt-2.5">
                         {addingColumn === col.id ? (
-                          <form
-                            onSubmit={(e) => {
-                              e.preventDefault();
-                              commitAddInColumn(col.id);
-                            }}
-                            className="rounded-xl bg-white p-2.5 hairline-border space-y-2"
-                          >
-                            <input
-                              type="text"
-                              autoFocus
-                              value={newTaskDraft}
-                              onChange={(e) => setNewTaskDraft(e.target.value)}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Escape') {
-                                  setAddingColumn(null);
-                                  setNewTaskDraft('');
-                                }
+                          <BorderGlow borderRadius={12}>
+                            <form
+                              onSubmit={(e) => {
+                                e.preventDefault();
+                                commitAddInColumn(col.id);
                               }}
-                              placeholder={`添加到「${col.title}」…`}
-                              className="w-full px-1.5 py-1 text-[13.5px] text-[#1D1D1F] placeholder:text-[#AEAEB2] focus:outline-none"
-                            />
-                            <div className="flex items-center justify-end gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setAddingColumn(null);
-                                  setNewTaskDraft('');
+                              className="p-2.5 space-y-2"
+                            >
+                              <input
+                                type="text"
+                                autoFocus
+                                value={newTaskDraft}
+                                onChange={(e) => setNewTaskDraft(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Escape') {
+                                    setAddingColumn(null);
+                                    setNewTaskDraft('');
+                                  }
                                 }}
-                                className="w-6 h-6 rounded-md flex items-center justify-center text-[#86868B] hover:bg-black/[0.05] cursor-pointer"
-                              >
-                                <X size={13} strokeWidth={1.75} />
-                              </button>
-                              <button
-                                type="submit"
-                                disabled={!newTaskDraft.trim()}
-                                className="px-2.5 py-1 rounded-md bg-[#0071E3] hover:bg-[#0077ED] disabled:opacity-40 text-white text-[12px] font-medium cursor-pointer"
-                              >
-                                添加
-                              </button>
-                            </div>
-                          </form>
+                                placeholder={`添加到「${col.title}」…`}
+                                className="w-full px-1.5 py-1 text-[13.5px] text-[#1D1D1F] placeholder:text-[#AEAEB2] focus:outline-none"
+                              />
+                              <div className="flex items-center justify-end gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setAddingColumn(null);
+                                    setNewTaskDraft('');
+                                  }}
+                                  className="w-6 h-6 rounded-md flex items-center justify-center text-[#86868B] hover:bg-black/[0.05] cursor-pointer"
+                                >
+                                  <X size={13} strokeWidth={1.75} />
+                                </button>
+                                <button
+                                  type="submit"
+                                  disabled={!newTaskDraft.trim()}
+                                  className="px-2.5 py-1 rounded-md bg-[#0071E3] hover:bg-[#0077ED] disabled:opacity-40 text-white text-[12px] font-medium cursor-pointer"
+                                >
+                                  添加
+                                </button>
+                              </div>
+                            </form>
+                          </BorderGlow>
                         ) : (
                           <button
                             type="button"
@@ -1106,7 +1100,7 @@ export function WorkbenchView({
                           </button>
                         )}
                       </div>
-                    </div>
+                    </BorderGlow>
                   );
                 })}
               </div>

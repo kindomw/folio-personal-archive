@@ -9,6 +9,7 @@ import {
   ProjectIconId,
   SPRING_TRANSITION,
 } from '../types';
+import { BorderGlow } from './BorderGlow';
 import { ProjectIconGlyph } from './ProjectIcon';
 import { CustomColorPicker } from './CustomColorPicker';
 import { saveFileToBlobStore } from '../utils/storage';
@@ -105,9 +106,14 @@ export function ColorPickerPopover({
             left: Math.min(anchor.rect.left - 8, window.innerWidth - 280),
             zIndex: 60,
           }}
-          className="glass-modal rounded-2xl p-3.5 w-[264px] space-y-3.5"
+          className="w-[264px]"
           onClick={(e) => e.stopPropagation()}
         >
+          <BorderGlow
+            surface="modal"
+            borderRadius={16}
+            innerClassName="p-3.5 space-y-3.5"
+          >
           {/* 12 种低饱和度 macOS 精选色 + 内置自定义调色板 */}
           <div>
             <div className="px-0.5 pb-2 flex items-center justify-between">
@@ -290,6 +296,7 @@ export function ColorPickerPopover({
               />
             </div>
           </div>
+          </BorderGlow>
         </motion.div>
       )}
     </AnimatePresence>,

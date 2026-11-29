@@ -497,18 +497,7 @@ export function AnnualSummaryView({
 
             {/* 三项核心指标卡片 */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-10">
-              <BorderGlow
-                borderRadius={12}
-                backgroundColor="#FFFFFF"
-                edgeSensitivity={18}
-                glowColor="38 55 60"
-                glowRadius={20}
-                glowIntensity={0.42}
-                coneSpread={26}
-                fillOpacity={0.14}
-                colors={['#D4B483', '#86B8F2', '#C7C7CC']}
-                innerClassName="p-5"
-              >
+              <BorderGlow borderRadius={12} innerClassName="p-5">
                 <div className="text-[12px] font-medium text-[#86868B]">
                   本年度完结项目数
                 </div>
@@ -520,18 +509,7 @@ export function AnnualSummaryView({
                 </div>
               </BorderGlow>
 
-              <BorderGlow
-                borderRadius={12}
-                backgroundColor="#FFFFFF"
-                edgeSensitivity={18}
-                glowColor="212 80 56"
-                glowRadius={20}
-                glowIntensity={0.42}
-                coneSpread={26}
-                fillOpacity={0.14}
-                colors={['#0071E3', '#86B8F2', '#C7C7CC']}
-                innerClassName="p-5"
-              >
+              <BorderGlow borderRadius={12} innerClassName="p-5">
                 <div className="text-[12px] font-medium text-[#86868B]">
                   累计迭代版本数
                 </div>
@@ -543,18 +521,7 @@ export function AnnualSummaryView({
                 </div>
               </BorderGlow>
 
-              <BorderGlow
-                borderRadius={12}
-                backgroundColor="#FFFFFF"
-                edgeSensitivity={18}
-                glowColor="38 55 60"
-                glowRadius={20}
-                glowIntensity={0.42}
-                coneSpread={26}
-                fillOpacity={0.14}
-                colors={['#C88A4B', '#D4B483', '#C7C7CC']}
-                innerClassName="p-5"
-              >
+              <BorderGlow borderRadius={12} innerClassName="p-5">
                 <div className="text-[12px] font-medium text-[#86868B]">
                   已归档成片数
                 </div>
@@ -586,7 +553,8 @@ export function AnnualSummaryView({
               </div>
 
               {count > 0 ? (
-                <div className="relative h-[520px] rounded-2xl bg-white hairline-border overflow-hidden">
+                <BorderGlow borderRadius={16}>
+                <div className="relative h-[520px] rounded-[15px] bg-white overflow-hidden">
                   <AnimatePresence mode="wait">
                     {openedProject ? (
                       /* 展开态：专辑详情（左封面黑胶滑出 + 右版本曲目清单） */
@@ -633,22 +601,28 @@ export function AnnualSummaryView({
                     )}
                   </AnimatePresence>
                 </div>
+                </BorderGlow>
               ) : (
-                <div className="rounded-2xl bg-[#F5F5F7]/60 py-14 px-6 text-center hairline-border">
+                <BorderGlow
+                  borderRadius={16}
+                  backgroundColor="#F5F5F7"
+                  innerClassName="py-14 px-6 text-center"
+                >
                   <p className="text-[14px] font-medium text-[#1D1D1F]">
                     {activeCycle.label} 暂未有完结项目陈列
                   </p>
                   <p className="mt-1 text-[13px] text-[#86868B]">
                     在任意项目页点击右上角「完结项目」，作品即会收录至年度陈列墙
                   </p>
-                </div>
+                </BorderGlow>
               )}
             </div>
 
             {/* 底部：极具温度的年度完结寄语卡片 */}
-            <section
-              className="rounded-2xl bg-[#F5F5F7] px-7 py-6"
-              style={{ border: '1px solid rgba(0, 0, 0, 0.05)' }}
+            <BorderGlow
+              borderRadius={16}
+              backgroundColor="#F5F5F7"
+              innerClassName="px-7 py-6"
             >
               <div className="text-[12px] font-medium text-[#86868B] mb-2">
                 {activeCycle.ganzhi}岁末寄语
@@ -659,7 +633,7 @@ export function AnnualSummaryView({
               <p className="mt-2.5 text-[14px] leading-[1.75] text-[#1D1D1F]/80">
                 {warmMessage.body}
               </p>
-            </section>
+            </BorderGlow>
           </motion.div>
         </AnimatePresence>
       </div>

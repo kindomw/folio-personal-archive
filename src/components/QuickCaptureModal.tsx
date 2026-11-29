@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CornerDownLeft, Search } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CreativeProject, SPRING_TRANSITION } from '../types';
+import { BorderGlow } from './BorderGlow';
 import { ProjectIconGlyph } from './ProjectIcon';
 
 interface QuickCaptureModalProps {
@@ -75,8 +76,13 @@ export function QuickCaptureModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.98, y: -6 }}
             transition={SPRING_TRANSITION}
-            className="glass-modal rounded-2xl w-full max-w-[560px] overflow-hidden"
+            className="w-full max-w-[560px]"
           >
+            <BorderGlow
+              surface="modal"
+              borderRadius={16}
+              innerClassName="overflow-hidden"
+            >
             {/* 主输入区（macOS 聚焦搜索质感） */}
             <div className="px-5 py-4 flex items-center gap-3">
               <Search
@@ -131,6 +137,7 @@ export function QuickCaptureModal({
                 <CornerDownLeft size={13} strokeWidth={1.75} className="text-[#AEAEB2]" />
               </div>
             </div>
+            </BorderGlow>
           </motion.form>
         </motion.div>
       )}

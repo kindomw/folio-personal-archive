@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CreativeProject, SPRING_TRANSITION, TaskItem } from '../types';
+import { BorderGlow } from './BorderGlow';
 import {
   PersistedWorkspace,
   exportWorkspaceBackupJson,
@@ -121,8 +122,13 @@ export function DataBackupModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.98, y: 6 }}
             transition={SPRING_TRANSITION}
-            className="glass-modal rounded-2xl w-full max-w-[480px] overflow-hidden"
+            className="w-full max-w-[480px]"
           >
+            <BorderGlow
+              surface="modal"
+              borderRadius={16}
+              innerClassName="overflow-hidden"
+            >
             {/* 头部 */}
             <div
               className="px-5 py-4 flex items-center justify-between"
@@ -147,30 +153,50 @@ export function DataBackupModal({
             <div className="p-5 space-y-5">
               {/* 存储概览 */}
               <div className="grid grid-cols-4 gap-2 text-center">
-                <div className="rounded-xl bg-[#F5F5F7]/90 py-3 px-2 hairline-border">
+                <BorderGlow
+                  borderRadius={12}
+                  backgroundColor="#F5F5F7"
+                  glowRadius={12}
+                  innerClassName="py-3 px-2"
+                >
                   <div className="text-[18px] font-semibold text-[#1D1D1F] tabular-nums">
                     {projects.length}
                   </div>
                   <div className="text-[11px] text-[#86868B] mt-0.5">项目</div>
-                </div>
-                <div className="rounded-xl bg-[#F5F5F7]/90 py-3 px-2 hairline-border">
+                </BorderGlow>
+                <BorderGlow
+                  borderRadius={12}
+                  backgroundColor="#F5F5F7"
+                  glowRadius={12}
+                  innerClassName="py-3 px-2"
+                >
                   <div className="text-[18px] font-semibold text-[#1D1D1F] tabular-nums">
                     {totalVersions}
                   </div>
                   <div className="text-[11px] text-[#86868B] mt-0.5">版本</div>
-                </div>
-                <div className="rounded-xl bg-[#F5F5F7]/90 py-3 px-2 hairline-border">
+                </BorderGlow>
+                <BorderGlow
+                  borderRadius={12}
+                  backgroundColor="#F5F5F7"
+                  glowRadius={12}
+                  innerClassName="py-3 px-2"
+                >
                   <div className="text-[18px] font-semibold text-[#1D1D1F] tabular-nums">
                     {tasks.length}
                   </div>
                   <div className="text-[11px] text-[#86868B] mt-0.5">任务</div>
-                </div>
-                <div className="rounded-xl bg-[#F5F5F7]/90 py-3 px-2 hairline-border">
+                </BorderGlow>
+                <BorderGlow
+                  borderRadius={12}
+                  backgroundColor="#F5F5F7"
+                  glowRadius={12}
+                  innerClassName="py-3 px-2"
+                >
                   <div className="text-[18px] font-semibold text-[#1D1D1F] tabular-nums">
                     {blobCount}
                   </div>
                   <div className="text-[11px] text-[#86868B] mt-0.5">本地媒体</div>
-                </div>
+                </BorderGlow>
               </div>
 
               <p className="text-[12.5px] leading-[1.6] text-[#86868B]">
@@ -245,6 +271,7 @@ export function DataBackupModal({
                 </button>
               </div>
             </div>
+            </BorderGlow>
           </motion.div>
         </motion.div>
       )}

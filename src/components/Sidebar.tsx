@@ -13,6 +13,7 @@ import {
   CreativeProject,
   WorkbenchTab,
 } from '../types';
+import { BorderGlow } from './BorderGlow';
 import { ColorPickerAnchor } from './ColorPickerPopover';
 import { NavGlassIcon } from './NavGlassIcon';
 import { ProjectIconBadge } from './ProjectIcon';
@@ -152,19 +153,27 @@ export function Sidebar({
 
       {/* 2. macOS 原生内凹式快速记录入口 */}
       <div className="px-3.5 pb-5">
-        <button
-          type="button"
-          onClick={onOpenQuickCapture}
-          className="w-full h-[32px] px-2.5 rounded-lg bg-black/[0.045] hover:bg-black/[0.075] active:bg-black/[0.09] flex items-center justify-between transition-colors cursor-pointer"
+        <BorderGlow
+          borderRadius={8}
+          backgroundColor="#ECECEF"
+          glowRadius={14}
+          glowIntensity={0.38}
+          fillOpacity={0.1}
         >
-          <span className="inline-flex items-center gap-2 text-[13px] text-[#86868B]">
-            <Search size={14} strokeWidth={1.75} className="text-[#86868B]" />
-            <span>快速记录...</span>
-          </span>
-          <span className="text-[11.5px] font-medium text-[#AEAEB2] tabular-nums">
-            ⌘K
-          </span>
-        </button>
+          <button
+            type="button"
+            onClick={onOpenQuickCapture}
+            className="w-full h-[32px] px-2.5 rounded-[7px] hover:bg-black/[0.03] active:bg-black/[0.06] flex items-center justify-between transition-colors cursor-pointer"
+          >
+            <span className="inline-flex items-center gap-2 text-[13px] text-[#86868B]">
+              <Search size={14} strokeWidth={1.75} className="text-[#86868B]" />
+              <span>快速记录...</span>
+            </span>
+            <span className="text-[11.5px] font-medium text-[#AEAEB2] tabular-nums">
+              ⌘K
+            </span>
+          </button>
+        </BorderGlow>
       </div>
 
       {/* 3. 中部双功能区 */}
@@ -348,17 +357,23 @@ export function Sidebar({
       {/* 演示模式一键清空轻提示 */}
       {isDemoMode && projects.length > 0 && (
         <div className="px-3 pb-2">
-          <button
-            type="button"
-            onClick={onClearDemoData}
-            className="w-full px-2.5 py-2 rounded-lg bg-white/80 hover:bg-white hairline-border flex items-center justify-between gap-2 text-[11.5px] text-[#86868B] hover:text-[#1D1D1F] transition-colors cursor-pointer"
-          >
-            <span className="inline-flex items-center gap-1.5">
-              <Sparkles size={12.5} strokeWidth={1.75} className="text-[#C88A4B]" />
-              <span>当前为演示数据</span>
-            </span>
-            <span className="text-[#0071E3] font-medium">一键清空</span>
-          </button>
+          <BorderGlow borderRadius={8} glowRadius={14} glowIntensity={0.36}>
+            <button
+              type="button"
+              onClick={onClearDemoData}
+              className="w-full px-2.5 py-2 rounded-[7px] flex items-center justify-between gap-2 text-[11.5px] text-[#86868B] hover:text-[#1D1D1F] transition-colors cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <Sparkles
+                  size={12.5}
+                  strokeWidth={1.75}
+                  className="text-[#C88A4B]"
+                />
+                <span>当前为演示数据</span>
+              </span>
+              <span className="text-[#0071E3] font-medium">一键清空</span>
+            </button>
+          </BorderGlow>
         </div>
       )}
 

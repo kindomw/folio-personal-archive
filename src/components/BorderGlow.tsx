@@ -1,5 +1,7 @@
 import {
   CSSProperties,
+  DragEventHandler,
+  MouseEventHandler,
   ReactNode,
   useCallback,
   useEffect,
@@ -7,10 +9,15 @@ import {
 } from 'react';
 import './BorderGlow.css';
 
+/** 全站统一的 Apple 浅蓝光标追踪微光配色 */
+export const APPLE_BLUE_GLOW_HSL = '212 92 62';
+export const APPLE_BLUE_GLOW_COLORS = ['#64A8F8', '#96C7FA', '#0071E3'];
+
 interface BorderGlowProps {
   children: ReactNode;
   className?: string;
   innerClassName?: string;
+  surface?: 'card' | 'modal';
   edgeSensitivity?: number;
   glowColor?: string;
   backgroundColor?: string;
@@ -21,11 +28,19 @@ interface BorderGlowProps {
   animated?: boolean;
   colors?: string[];
   fillOpacity?: number;
+  style?: CSSProperties;
+  draggable?: boolean;
+  onClick?: MouseEventHandler<HTMLDivElement>;
+  onDragStart?: DragEventHandler<HTMLDivElement>;
+  onDragEnd?: DragEventHandler<HTMLDivElement>;
+  onDragOver?: DragEventHandler<HTMLDivElement>;
+  onDragLeave?: DragEventHandler<HTMLDivElement>;
+  onDrop?: DragEventHandler<HTMLDivElement>;
 }
 
 function parseHSL(hslStr: string) {
   const match = hslStr.match(/([\d.]+)\s*([\d.]+)%?\s*([\d.]+)%?/);
-  if (!match) return { h: 212, s: 85, l: 58 };
+  if (!match) return { h: 212, s: 92, l: 62 };
   return {
     h: parseFloat(match[1]),
     s: parseFloat(match[2]),
@@ -69,7 +84,8 @@ const GRADIENT_KEYS = [
 const COLOR_MAP = [0, 1, 2, 0, 1, 2, 1];
 
 function buildGradientVars(colors: string[]) {
-  const safeColors = colors.length > 0 ? colors : ['#0071E3', '#86B8F2', '#C7C7CC'];
+  const safeColors =
+    colors.length > 0 ? colors : APPLE_BLUE_GLOW_COLORS;
   const vars: Record<string, string> = {};
   for (let i = 0; i < 7; i++) {
     const c = safeColors[Math.min(COLOR_MAP[i], safeColors.length - 1)];
@@ -141,16 +157,25 @@ export function BorderGlow({
   children,
   className = '',
   innerClassName = '',
-  edgeSensitivity = 20,
-  glowColor = '212 85 58',
+  surface = 'card',
+  edgeSensitivity = 18,
+  glowColor = APPLE_BLUE_GLOW_HSL,
   backgroundColor = '#FFFFFF',
   borderRadius = 12,
-  glowRadius = 22,
-  glowIntensity = 0.42,
+  glowRadius = 20,
+  glowIntensity = 0.44,
   coneSpread = 26,
   animated = false,
-  colors = ['#0071E3', '#86B8F2', '#C7C7CC'],
-  fillOpacity = 0.14,
+  colors = APPLE_BLUE_GLOW_COLORS,
+  fillOpacity = 0.13,
+  style,
+  draggable,
+  onClick,
+  onDragStart,
+  onDragEnd,
+  onDragOver,
+  onDragLeave,
+  onDrop,
 }: BorderGlowProps) {
   const cardRef = useRef<HTMLDivElement>(null);
 
@@ -261,6 +286,12 @@ export function BorderGlow({
 
   const glowVars = buildGlowVars(glowColor, glowIntensity);
   const lightSurface = isLightColor(backgroundColor);
+  const surfaceClass =
+    surface === 'modal'
+      ? 'border-glow-card--modal'
+      : lightSurface
+        ? 'border-glow-card--light'
+        : '';
 
   const cssVars: CSSProperties = {
     '--card-bg': backgroundColor,
@@ -271,17 +302,27 @@ export function BorderGlow({
     '--fill-opacity': fillOpacity,
     ...glowVars,
     ...buildGradientVars(colors),
+    ...style,
   } as CSSProperties;
 
   return (
     <div
       ref={cardRef}
+      draggable={draggable}
+      onClick={onClick}
+      onDragStart={onDragStart}
+      onDragEnd={onDragEnd}
+      onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
+      onDrop={onDrop}
       onPointerMove={handlePointerMove}
-      className={`border-glow-card${lightSurface ? ' border-glow-card--light' : ''} ${className}`}
+      className={`border-glow-card ${surfaceClass} ${className}`.trim()}
       style={cssVars}
     >
       <span className="edge-light" />
-      <div className={`border-glow-inner ${innerClassName}`}>{children}</div>
+      <div className={`border-glow-inner ${innerClassName}`.trim()}>
+        {children}
+      </div>
     </div>
   );
 }

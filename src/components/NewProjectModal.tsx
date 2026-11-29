@@ -17,6 +17,7 @@ import {
   SPRING_TRANSITION,
 } from '../types';
 import { ProjectIconBadge, ProjectIconGlyph } from './ProjectIcon';
+import { BorderGlow } from './BorderGlow';
 import { CustomColorPicker } from './CustomColorPicker';
 import { saveFileToBlobStore } from '../utils/storage';
 
@@ -129,8 +130,13 @@ export function NewProjectModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.98, y: 6 }}
             transition={SPRING_TRANSITION}
-            className="glass-modal rounded-2xl w-full max-w-[540px] max-h-[90vh] flex flex-col overflow-hidden"
+            className="w-full max-w-[540px]"
           >
+            <BorderGlow
+              surface="modal"
+              borderRadius={16}
+              innerClassName="max-h-[90vh] flex flex-col overflow-hidden"
+            >
             {/* 头部（实时预览选中的图标与颜色） */}
             <div
               className="px-5 py-4 flex items-center justify-between shrink-0"
@@ -481,6 +487,7 @@ export function NewProjectModal({
                 创建项目
               </button>
             </div>
+            </BorderGlow>
           </motion.form>
         </motion.div>
       )}
