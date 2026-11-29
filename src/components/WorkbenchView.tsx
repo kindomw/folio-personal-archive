@@ -19,6 +19,7 @@ import {
   resolveStatusMeta,
 } from '../types';
 import { BorderGlow } from './BorderGlow';
+import { GooeyNav } from './GooeyNav';
 import { NavGlassIcon } from './NavGlassIcon';
 import { ProjectIconGlyph } from './ProjectIcon';
 import {
@@ -250,9 +251,9 @@ export function WorkbenchView({
 
   return (
     <div className="h-full flex flex-col bg-white">
-      {/* 顶部栏：展开侧边栏按钮（折叠时）+ 居中分段切换胶囊 */}
+      {/* 顶部栏：展开侧边栏按钮（折叠时）+ 居中 GooeyNav 液态融滴切换导航 */}
       <header
-        className="h-[64px] shrink-0 px-6 flex items-center justify-between bg-white/90 backdrop-blur-md sticky top-0 z-10"
+        className="h-[64px] shrink-0 px-6 flex items-center justify-between bg-white/90 backdrop-blur-md sticky top-0 z-20"
         style={{ borderBottom: '1px solid rgba(0, 0, 0, 0.06)' }}
       >
         <div className="w-10 flex items-center">
@@ -269,43 +270,24 @@ export function WorkbenchView({
           )}
         </div>
 
-        <div
-          className="inline-flex items-center p-1 rounded-full bg-[#F5F5F7]"
-          style={{ border: '1px solid rgba(0, 0, 0, 0.06)' }}
-          role="tablist"
-          aria-label="进度推进视图切换"
-        >
-          {SEGMENTS.map((seg) => {
-            const isActive = activeTab === seg.id;
-            return (
-              <button
-                key={seg.id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => onChangeTab(seg.id)}
-                className={`relative px-4 py-1.5 text-[13px] font-medium rounded-full transition-colors cursor-pointer ${
-                  isActive
-                    ? 'text-[#1D1D1F]'
-                    : 'text-[#86868B] hover:text-[#1D1D1F]'
-                }`}
-              >
-                {isActive && (
-                  <motion.span
-                    layoutId="workbench-segmented-pill"
-                    transition={SPRING_TRANSITION}
-                    className="absolute inset-0 bg-white rounded-full"
-                    style={{
-                      boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)',
-                      border: '1px solid rgba(0, 0, 0, 0.04)',
-                    }}
-                  />
-                )}
-                <span className="relative z-10">{seg.label}</span>
-              </button>
-            );
-          })}
-        </div>
+        <GooeyNav
+          items={SEGMENTS}
+          activeIndex={activeTab === 'focus' ? 0 : 1}
+          theme="light"
+          size="sm"
+          frame={true}
+          particleCount={15}
+          spread={56}
+          animationTime={600}
+          timeVariance={300}
+          gooeyness={0.5}
+          wobble={0.5}
+          hoverEffect={true}
+          onChange={(index) => {
+            const target = SEGMENTS[index];
+            if (target) onChangeTab(target.id);
+          }}
+        />
 
         <div className="w-10" />
       </header>

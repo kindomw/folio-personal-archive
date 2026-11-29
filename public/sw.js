@@ -1,4 +1,4 @@
-const CACHE_NAME = 'folio-pwa-v5';
+const CACHE_NAME = 'folio-pwa-v6';
 const CORE_ASSETS = [
   './',
   './index.html',
