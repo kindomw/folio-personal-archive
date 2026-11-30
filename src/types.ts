@@ -221,6 +221,32 @@ export const LUNAR_YEAR_CYCLES: LunarYearCycle[] = [
   },
 ];
 
+export type ScratchFinish = 'silver' | 'gold' | 'holographic';
+
+export interface CompletionCardData {
+  serialCode: string; // e.g., "FOLIO-2026-08"
+  finish: ScratchFinish;
+  isMilestone: boolean;
+  milestoneReason?: string;
+  quote: string;
+  moduleCount: number;
+  versionCount: number;
+  completedAt: string;
+  revealed: boolean;
+}
+
+/** 内置 8 句不重复的温润收官寄语 */
+export const COMPLETION_QUOTES: string[] = [
+  '每一版 V1 到 Final 的反复推敲，都成了作品里的光',
+  '甲方终于点了头，今晚允许自己彻底关掉电脑',
+  '作品已入库，下一场好戏正在路上',
+  '所有熬过的夜与推翻过的草图，此刻都有了名字',
+  '又一次把脑海里的画面，稳稳落成了可以交付的作品',
+  '收好这一帧的成就感，明天继续拍更有意思的片子',
+  '从第一版灵感火花到最终定稿，每一次迭代都算数',
+  '这支作品圆满落幕，记得请辛苦了这么久的自己吃顿好的',
+];
+
 export interface CreativeProject {
   id: string;
   name: string;
@@ -237,6 +263,7 @@ export interface CreativeProject {
   completed?: boolean;
   completedAt?: string;
   lunarYear?: string; // e.g., "2026" | "2025"
+  completionCard?: CompletionCardData;
 }
 
 export type ActiveRoute =

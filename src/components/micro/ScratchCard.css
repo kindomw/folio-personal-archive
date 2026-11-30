@@ -1,0 +1,66 @@
+.folio-scratch-root {
+  position: relative;
+  display: inline-block;
+  user-select: none;
+  -webkit-user-select: none;
+  flex-shrink: 0;
+}
+
+.folio-scratch-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  box-shadow:
+    0 24px 56px -20px rgba(29, 29, 31, 0.2),
+    0 6px 18px -6px rgba(29, 29, 31, 0.08),
+    0 0 0 1px rgba(0, 0, 0, 0.06);
+  transition: box-shadow 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.folio-scratch-stage.is-revealed {
+  box-shadow:
+    0 20px 48px -18px rgba(29, 29, 31, 0.14),
+    0 4px 14px -4px rgba(29, 29, 31, 0.06),
+    0 0 0 1px rgba(0, 0, 0, 0.06);
+}
+
+.folio-scratch-content {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+
+.folio-scratch-content.is-locked {
+  pointer-events: none;
+  user-select: none;
+}
+
+.folio-scratch-foil {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  touch-action: none;
+  cursor: grab;
+  display: block;
+}
+
+.folio-scratch-foil.is-scratching {
+  cursor: grabbing;
+}
+
+.folio-scratch-foil.is-hidden {
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.folio-scratch-fx {
+  position: absolute;
+  pointer-events: none;
+  z-index: 4;
+  display: block;
+}

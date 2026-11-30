@@ -14,6 +14,7 @@ import {
   Paperclip,
   Pencil,
   Plus,
+  Sparkles,
   Star,
   Trash2,
   Upload,
@@ -68,6 +69,7 @@ interface VersionBoardViewProps {
   onOpenQuickLook: (images: ReferenceImage[], index: number) => void;
   onOpenColorPicker: (anchor: ColorPickerAnchor) => void;
   onCompleteProject: (project: CreativeProject) => void;
+  onOpenCompletionCard?: (project: CreativeProject) => void;
   onUpdateFinalDeliverable: (
     projectId: string,
     deliverable: FinalDeliverable | undefined
@@ -92,6 +94,7 @@ export function VersionBoardView({
   onOpenQuickLook,
   onOpenColorPicker,
   onCompleteProject,
+  onOpenCompletionCard,
   onUpdateFinalDeliverable,
   onReferenceLinkClick,
   onNotify,
@@ -752,6 +755,59 @@ export function VersionBoardView({
                 transition={{ duration: 0.16 }}
                 className="space-y-6"
               >
+                {project.completed && (
+                  <div className="flex items-center justify-end">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onOpenCompletionCard
+                          ? onOpenCompletionCard(project)
+                          : onCompleteProject(project)
+                      }
+                      className="group inline-flex items-center gap-2 rounded-full bg-white hover:bg-[#F5F5F7] px-3.5 py-1.5 text-[12px] font-medium text-[#1D1D1F] transition-all cursor-pointer shadow-[0_1px_4px_rgba(0,0,0,0.04)]"
+                      style={{
+                        border: project.completionCard?.isMilestone
+                          ? project.completionCard.finish === 'gold'
+                            ? '1px solid rgba(202, 162, 92, 0.42)'
+                            : '1px solid rgba(114, 154, 232, 0.38)'
+                          : '1px solid rgba(0, 0, 0, 0.08)',
+                      }}
+                    >
+                      <span
+                        className="w-2.5 h-2.5 rounded-full shrink-0"
+                        style={{
+                          background:
+                            project.completionCard?.finish === 'gold'
+                              ? 'linear-gradient(135deg, #F4E2BC 0%, #CCA460 100%)'
+                              : project.completionCard?.finish === 'holographic'
+                              ? 'linear-gradient(135deg, #96C7FA 0%, #D5AEFA 50%, #92E0D4 100%)'
+                              : 'linear-gradient(135deg, #ECEDF0 0%, #BFC4CE 100%)',
+                          boxShadow: 'inset 0 0 0 0.5px rgba(0,0,0,0.12)',
+                        }}
+                      />
+                      <Sparkles
+                        size={12.5}
+                        strokeWidth={1.75}
+                        className="text-[#86868B] group-hover:text-[#0071E3] transition-colors"
+                      />
+                      <span>
+                        {project.completionCard && !project.completionCard.revealed
+                          ? '刮开收官纪念卡'
+                          : '收官纪念卡'}
+                      </span>
+                      {project.completionCard?.serialCode && (
+                        <span className="font-mono text-[11px] text-[#86868B] tabular-nums">
+                          {project.completionCard.serialCode}
+                        </span>
+                      )}
+                      {project.completionCard?.isMilestone && (
+                        <span className="inline-flex items-center gap-0.5 rounded-full bg-[#FBF4E3] text-[#8A6019] px-1.5 py-0.5 text-[10px] font-semibold">
+                          ★ 限定
+                        </span>
+                      )}
+                    </button>
+                  </div>
+                )}
                 <BorderGlow
                   borderRadius={16}
                   glowRadius={24}

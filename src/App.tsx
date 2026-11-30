@@ -12,6 +12,8 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { INITIAL_PROJECTS, INITIAL_TASKS } from './data/mockData';
 import {
   ActiveRoute,
+  COMPLETION_QUOTES,
+  CompletionCardData,
   CreativeProject,
   CustomProjectIcon,
   FileAttachment,
@@ -21,6 +23,7 @@ import {
   ProjectTemplateId,
   ReferenceImage,
   SPRING_TRANSITION,
+  ScratchFinish,
   TaskColumn,
   TaskItem,
   VersionSnapshot,
@@ -148,6 +151,7 @@ export default function App() {
   const [completedModalProjectId, setCompletedModalProjectId] = useState<
     string | null
   >(null);
+  const [completedModalRevisit, setCompletedModalRevisit] = useState(false);
   const [confirmState, setConfirmState] = useState<ConfirmState | null>(null);
 
   // 项目自由换色/换图案 Popover 锚点
@@ -742,10 +746,108 @@ export default function App() {
     []
   );
 
-  const handleCompleteProject = useCallback((project: CreativeProject) => {
-    const today = getTodayISO();
-    const lunar = getLunarYearId(today);
-    if (!project.completed) {
+  const buildCompletionCard = useCallback(
+    (
+      project: CreativeProject,
+      allProjects: CreativeProject[],
+      completedDate: string,
+      initialRevealed: boolean
+    ): CompletionCardData => {
+      const year = completedDate.slice(0, 4) || String(new Date().getFullYear());
+      const sameYearDoneCount = allProjects.filter(
+        (p) =>
+          p.id !== project.id &&
+          p.completed &&
+          (p.completedAt?.startsWith(year) ?? false)
+      ).length;
+      const completedOrderInYear = sameYearDoneCount + 1;
+      const serialCode = `FOLIO-${year}-${String(completedOrderInYear).padStart(
+        2,
+        '0'
+      )}`;
+
+      // 解析完结日星期（本地日期，避免 UTC 时区偏移）
+      const [yNum, mNum, dNum] = completedDate.split('-').map(Number);
+      const localDate =
+        yNum && mNum && dNum ? new Date(yNum, mNum - 1, dNum) : new Date();
+      const isFriday = localDate.getDay() === 5;
+      const isMilestoneCount =
+        completedOrderInYear === 5 || completedOrderInYear === 10;
+      const isMilestone = isFriday || isMilestoneCount;
+
+      let finish: ScratchFinish = 'silver';
+      let milestoneReason: string | undefined;
+      if (isMilestoneCount && isFriday) {
+        finish = 'holographic';
+        milestoneReason = `周五 · 年度第 ${completedOrderInYear} 座里程碑`;
+      } else if (isMilestoneCount) {
+        finish = 'gold';
+        milestoneReason = `年度第 ${completedOrderInYear} 个收官里程碑`;
+      } else if (isFriday) {
+        finish = 'holographic';
+        milestoneReason = '周五收官限定彩蛋';
+      }
+
+      // 从内置 8 句寄语中抽取不与其他已完结项目重复的一句
+      const usedQuotes = new Set(
+        allProjects
+          .filter((p) => p.id !== project.id && p.completionCard?.quote)
+          .map((p) => p.completionCard!.quote)
+      );
+      const pool = COMPLETION_QUOTES.filter((q) => !usedQuotes.has(q));
+      const candidates = pool.length > 0 ? pool : COMPLETION_QUOTES;
+      const quote =
+        candidates[Math.floor(Math.random() * candidates.length)] ??
+        COMPLETION_QUOTES[0];
+
+      return {
+        serialCode,
+        finish,
+        isMilestone,
+        milestoneReason,
+        quote,
+        moduleCount: project.modules.length,
+        versionCount: project.versions.length,
+        completedAt: completedDate,
+        revealed: initialRevealed,
+      };
+    },
+    []
+  );
+
+  const handleOpenCompletionCard = useCallback(
+    (project: CreativeProject) => {
+      if (!project.completionCard) {
+        const completedDate = project.completedAt ?? getTodayISO();
+        const synthesized = buildCompletionCard(
+          project,
+          projects,
+          completedDate,
+          true
+        );
+        setProjects((prev) =>
+          prev.map((p) =>
+            p.id === project.id ? { ...p, completionCard: synthesized } : p
+          )
+        );
+        setCompletedModalRevisit(true);
+      } else {
+        setCompletedModalRevisit(Boolean(project.completionCard.revealed));
+      }
+      setCompletedModalProjectId(project.id);
+    },
+    [buildCompletionCard, projects]
+  );
+
+  const handleCompleteProject = useCallback(
+    (project: CreativeProject) => {
+      if (project.completed) {
+        handleOpenCompletionCard(project);
+        return;
+      }
+      const today = getTodayISO();
+      const lunar = getLunarYearId(today);
+      const newCard = buildCompletionCard(project, projects, today, false);
       setProjects((prev) =>
         prev.map((p) =>
           p.id === project.id
@@ -755,14 +857,46 @@ export default function App() {
                 completedAt: today,
                 lunarYear: lunar,
                 updatedAt: today,
+                completionCard: newCard,
               }
             : p
         )
       );
-    }
-    void fireRefinedConfetti();
-    setCompletedModalProjectId(project.id);
-  }, []);
+      setCompletedModalRevisit(false);
+      setCompletedModalProjectId(project.id);
+    },
+    [buildCompletionCard, handleOpenCompletionCard, projects]
+  );
+
+  const handleRevealCompletionCard = useCallback(
+    (projectId: string) => {
+      const target = projects.find((p) => p.id === projectId);
+      const wasRevealed = Boolean(target?.completionCard?.revealed);
+
+      void fireRefinedConfetti();
+
+      setProjects((prev) =>
+        prev.map((p) => {
+          if (p.id !== projectId) return p;
+          const baseCard =
+            p.completionCard ??
+            buildCompletionCard(p, prev, p.completedAt ?? getTodayISO(), true);
+          return {
+            ...p,
+            completionCard: {
+              ...baseCard,
+              revealed: true,
+            },
+          };
+        })
+      );
+
+      if (!wasRevealed) {
+        showToast('收官纪念卡已永久珍藏至「★ 最终成片」');
+      }
+    },
+    [buildCompletionCard, projects, showToast]
+  );
 
   const handleReopenProject = useCallback(
     (projectId: string) => {
@@ -774,6 +908,7 @@ export default function App() {
                 completed: false,
                 completedAt: undefined,
                 lunarYear: undefined,
+                completionCard: undefined,
               }
             : p
         )
@@ -1048,6 +1183,7 @@ export default function App() {
                 }}
                 onOpenColorPicker={setColorPickerAnchor}
                 onCompleteProject={handleCompleteProject}
+                onOpenCompletionCard={handleOpenCompletionCard}
                 onUpdateFinalDeliverable={handleUpdateFinalDeliverable}
                 onReferenceLinkClick={(label) =>
                   showToast(`已定位交付链接「${label}」`)
@@ -1115,12 +1251,15 @@ export default function App() {
 
       <ProjectCompleteModal
         project={completedModalProject}
+        isRevisit={completedModalRevisit}
         onClose={() => setCompletedModalProjectId(null)}
+        onRevealCard={handleRevealCompletionCard}
         onReopenProject={handleReopenProject}
         onGoToAnnualSummary={() => {
           setSelectedLunarYear(getLunarYearId());
           setActiveRoute({ type: 'annual-summary' });
         }}
+        onNotify={showToast}
       />
 
       <ConfirmDialog
